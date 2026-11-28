@@ -332,3 +332,5 @@ mark { background: #8ee086; border-radius: 2px; color: inherit; }
 .backlinks-panel p { margin: 0; }
 .backlinks-list { margin: 0; padding-inline-start: 20px; font-size: 13px; }
 .backlinks-list .redirect-marker { color: var(--text-muted); }
+.logs-panel { display: grid; gap: 8px; align-content: start; }
+.logs-panel p { margin: 0; }

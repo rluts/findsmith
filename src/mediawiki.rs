@@ -883,6 +883,188 @@ pub async fn page_backlinks(
     })
 }
 
+/// Number of log entries shown in the Logs tab.
+pub const PAGE_LOGS_LIMIT: usize = 50;
+
+/// One log entry about a page. Hidden users, summaries, and targets are `None`.
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+pub struct LogEntry {
+    pub log_id: u64,
+    pub timestamp: String,
+    /// Log type, such as `move` or `protect`.
+    pub log_type: String,
+    /// The wiki's name for the log in the interface language, such as "Move log".
+    pub log_name: String,
+    /// Log action, such as `move_redir`.
+    pub action: Option<String>,
+    pub user: Option<String>,
+    pub comment: Option<String>,
+    /// The new title of a move.
+    pub target_title: Option<String>,
+}
+
+/// The newest log entries about a page, and whether there are more.
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+pub struct PageLogs {
+    pub entries: Vec<LogEntry>,
+    pub more: bool,
+}
+
+#[derive(Deserialize)]
+struct LogEventsResponse {
+    #[serde(default)]
+    query: Option<LogEventsQuery>,
+    #[serde(default, rename = "continue")]
+    continuation: Option<Value>,
+}
+
+#[derive(Deserialize)]
+struct LogEventsQuery {
+    #[serde(default)]
+    logevents: Vec<ApiLogEvent>,
+}
+
+#[derive(Deserialize)]
+struct ApiLogEvent {
+    #[serde(default)]
+    logid: u64,
+    #[serde(default)]
+    timestamp: String,
+    #[serde(default, rename = "type")]
+    log_type: String,
+    #[serde(default)]
+    action: Option<String>,
+    #[serde(default)]
+    actionhidden: bool,
+    #[serde(default)]
+    user: Option<String>,
+    #[serde(default)]
+    userhidden: bool,
+    #[serde(default)]
+    comment: Option<String>,
+    #[serde(default)]
+    commenthidden: bool,
+    #[serde(default)]
+    params: Option<Value>,
+}
+
+#[derive(Deserialize)]
+struct AllMessagesResponse {
+    #[serde(default)]
+    query: Option<AllMessagesQuery>,
+}
+
+#[derive(Deserialize)]
+struct AllMessagesQuery {
+    #[serde(default)]
+    allmessages: Vec<AllMessage>,
+}
+
+#[derive(Deserialize)]
+struct AllMessage {
+    name: String,
+    #[serde(default)]
+    content: Option<String>,
+    #[serde(default)]
+    missing: bool,
+}
+
+/// Lists the newest [`PAGE_LOGS_LIMIT`] log entries about a page, like
+/// Special:Log with the page filled in. Log names come from the wiki's own
+/// `log-name-*` messages in `language`.
+pub async fn page_logs(
+    wiki_url: &str,
+    user_agent: &str,
+    access_token: &str,
+    title: &str,
+    language: &str,
+) -> Result<PageLogs, mwapi::Error> {
+    let client = authenticated_client(wiki_url, user_agent, access_token).await?;
+    let limit = PAGE_LOGS_LIMIT.to_string();
+    let response: LogEventsResponse = client
+        .get([
+            ("action", "query"),
+            ("list", "logevents"),
+            ("letitle", title),
+            ("leprop", "ids|type|user|timestamp|comment|details"),
+            ("lelimit", limit.as_str()),
+            ("formatversion", "2"),
+        ])
+        .await?;
+    let more = response.continuation.is_some();
+    let events = response
+        .query
+        .map(|query| query.logevents)
+        .unwrap_or_default();
+    let mut types: Vec<&str> = events.iter().map(|event| event.log_type.as_str()).collect();
+    types.sort_unstable();
+    types.dedup();
+    let mut names = HashMap::new();
+    if !types.is_empty() {
+        let keys = types
+            .iter()
+            .map(|log_type| format!("log-name-{log_type}"))
+            .collect::<Vec<_>>()
+            .join("|");
+        // Log names are only labels, so a failure falls back to the log types.
+        let messages: Result<AllMessagesResponse, _> = client
+            .get([
+                ("action", "query"),
+                ("meta", "allmessages"),
+                ("ammessages", keys.as_str()),
+                ("amlang", language),
+                ("formatversion", "2"),
+            ])
+            .await;
+        if let Ok(messages) = messages {
+            names = log_names(messages);
+        }
+    }
+    Ok(PageLogs {
+        entries: events
+            .into_iter()
+            .map(|event| log_entry(event, &names))
+            .collect(),
+        more,
+    })
+}
+
+fn log_names(response: AllMessagesResponse) -> HashMap<String, String> {
+    response
+        .query
+        .into_iter()
+        .flat_map(|query| query.allmessages)
+        .filter(|message| !message.missing)
+        .filter_map(|message| {
+            let log_type = message.name.strip_prefix("log-name-")?.to_owned();
+            Some((log_type, message.content?))
+        })
+        .collect()
+}
+
+fn log_entry(event: ApiLogEvent, names: &HashMap<String, String>) -> LogEntry {
+    let target_title = event
+        .params
+        .as_ref()
+        .and_then(|params| params.get("target_title"))
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .filter(|_| !event.actionhidden);
+    LogEntry {
+        log_id: event.logid,
+        timestamp: event.timestamp,
+        log_name: names
+            .get(&event.log_type)
+            .cloned()
+            .unwrap_or_else(|| event.log_type.clone()),
+        log_type: event.log_type,
+        action: event.action,
+        user: event.user.filter(|_| !event.userhidden),
+        comment: event.comment.filter(|_| !event.commenthidden),
+        target_title,
+    }
+}
+
 #[derive(Deserialize)]
 struct PageResponse {
     curtimestamp: String,
@@ -1311,6 +1493,42 @@ mod tests {
 
     fn title_query(value: serde_json::Value) -> TitleQuery {
         serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn log_entries_use_wiki_log_names_and_hide_suppressed_fields() {
+        let response: LogEventsResponse = serde_json::from_value(serde_json::json!({
+            "continue": {"lecontinue": "20261101000000|7", "continue": "-||"},
+            "query": {"logevents": [
+                {"logid": 9, "type": "move", "action": "move", "user": "A", "timestamp": "2026-11-03T00:00:00Z", "comment": "rename", "params": {"target_ns": 0, "target_title": "Kyiv"}},
+                {"logid": 8, "type": "protect", "action": "protect", "userhidden": true, "commenthidden": true, "timestamp": "2026-11-02T00:00:00Z"},
+                {"logid": 7, "type": "move", "action": "move_redir", "actionhidden": true, "user": "B", "timestamp": "2026-11-01T00:00:00Z", "comment": "", "params": {"target_title": "Secret"}}
+            ]}
+        }))
+        .unwrap();
+        assert!(response.continuation.is_some());
+        let messages: AllMessagesResponse = serde_json::from_value(serde_json::json!({
+            "query": {"allmessages": [
+                {"name": "log-name-move", "content": "Журнал перейменувань"},
+                {"name": "log-name-protect", "missing": true}
+            ]}
+        }))
+        .unwrap();
+        let names = log_names(messages);
+        let entries: Vec<LogEntry> = response
+            .query
+            .unwrap()
+            .logevents
+            .into_iter()
+            .map(|event| log_entry(event, &names))
+            .collect();
+        assert_eq!(entries[0].log_name, "Журнал перейменувань");
+        assert_eq!(entries[0].target_title.as_deref(), Some("Kyiv"));
+        assert_eq!(entries[1].log_name, "protect");
+        assert_eq!(entries[1].user, None);
+        assert_eq!(entries[1].comment, None);
+        assert_eq!(entries[2].action.as_deref(), Some("move_redir"));
+        assert_eq!(entries[2].target_title, None);
     }
 
     #[test]

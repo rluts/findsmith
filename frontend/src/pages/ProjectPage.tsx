@@ -5,6 +5,7 @@ import { RenderedPreview } from '../components/RenderedPreview'
 import { TyposPanel } from '../components/TyposPanel'
 import { HistoryPanel } from '../components/HistoryPanel'
 import { BacklinksPanel } from '../components/BacklinksPanel'
+import { LogsPanel } from '../components/LogsPanel'
 import { ApiError, getJson, postForm } from '../lib/api'
 import { navigate, setNavigationGuard } from '../lib/router'
 import { useI18n } from '../lib/i18n'
@@ -90,7 +91,7 @@ export function ProjectPage({ projectId, jobId }: { projectId: string; jobId?: s
   const [busy, setBusy] = useState('')
   const [previewMode, setPreviewMode] = useState<'diff' | 'preview'>('diff')
   const [rulesTab, setRulesTab] = useState<'rules' | 'options' | 'status'>('rules')
-  const [editorTab, setEditorTab] = useState<'page' | 'typos' | 'history' | 'backlinks'>('page')
+  const [editorTab, setEditorTab] = useState<'page' | 'typos' | 'history' | 'backlinks' | 'logs'>('page')
   const [autosave, setAutosave] = useState<{ state: 'idle' | 'saving' | 'saved' | 'failed'; message?: string }>({ state: 'idle' })
   const [rendered, setRendered] = useState<{ projectId: string; requestedTitle: string; requestedText: string; data: RenderedPreviewData } | null>(null)
   const [renderBusy, setRenderBusy] = useState<string | null>(null)
@@ -486,7 +487,7 @@ export function ProjectPage({ projectId, jobId }: { projectId: string; jobId?: s
   const queueLocked = building || queueFrozen
   const tab = !review && rulesTab === 'status' ? 'rules' : rulesTab
   const pageTypos: TypoPage | null = (review ? review.page?.typos : project?.page_preview?.typos) ?? null
-  const editorPanel = editorTab === 'typos' && pageTypos ? 'typos' : (editorTab === 'history' || editorTab === 'backlinks') && review?.page && review.current ? editorTab : 'page'
+  const editorPanel = editorTab === 'typos' && pageTypos ? 'typos' : (editorTab === 'history' || editorTab === 'backlinks' || editorTab === 'logs') && review?.page && review.current ? editorTab : 'page'
   // A failed save leaves the list navigable; in-flight and policy-blocked edits lock it.
   const active = ['active', 'save_failed'].includes(review?.status ?? '') && !review?.edit_in_flight && !review?.edit_policy_blocked
   const previewTitle = review ? review.current?.title : project.page_preview?.title
@@ -628,8 +629,8 @@ export function ProjectPage({ projectId, jobId }: { projectId: string; jobId?: s
       </section>
 
       <section className="pane editor-pane">
-        <div className="tabs"><button type="button" className={editorPanel === 'page' ? 'active' : ''} onClick={() => setEditorTab('page')}>{review ? t('findsmith-project-current-page') : t('findsmith-project-preview')}</button>{review && <><button type="button" className={editorPanel === 'history' ? 'active' : ''} disabled={!review.page || !review.current} onClick={() => setEditorTab('history')}>{t('findsmith-project-history')}</button><button type="button" className={editorPanel === 'backlinks' ? 'active' : ''} disabled={!review.page || !review.current} onClick={() => setEditorTab('backlinks')}>{t('findsmith-project-what-links-here')}</button><span className="inactive" aria-disabled="true">{t('findsmith-project-logs')}</span></>}{pageTypos ? <button type="button" className={editorPanel === 'typos' ? 'active' : ''} onClick={() => setEditorTab('typos')}>{t('findsmith-project-typos')}{pageTypos.stats.length > 0 ? ` (${pageTypos.stats.length})` : ''}</button> : <span className="inactive" aria-disabled="true" title={t('findsmith-project-typos-off')}>{t('findsmith-project-typos')}</span>}</div>
-        {editorPanel === 'typos' && pageTypos ? <TyposPanel typos={pageTypos} /> : editorPanel === 'history' && review?.page && review.current ? <HistoryPanel projectId={projectId} jobId={review.job_id} title={review.current.title} revisionId={review.page.revision_id} /> : editorPanel === 'backlinks' && review?.page && review.current ? <BacklinksPanel projectId={projectId} jobId={review.job_id} title={review.current.title} revisionId={review.page.revision_id} /> : review ? <>
+        <div className="tabs"><button type="button" className={editorPanel === 'page' ? 'active' : ''} onClick={() => setEditorTab('page')}>{review ? t('findsmith-project-current-page') : t('findsmith-project-preview')}</button>{review && <><button type="button" className={editorPanel === 'history' ? 'active' : ''} disabled={!review.page || !review.current} onClick={() => setEditorTab('history')}>{t('findsmith-project-history')}</button><button type="button" className={editorPanel === 'backlinks' ? 'active' : ''} disabled={!review.page || !review.current} onClick={() => setEditorTab('backlinks')}>{t('findsmith-project-what-links-here')}</button><button type="button" className={editorPanel === 'logs' ? 'active' : ''} disabled={!review.page || !review.current} onClick={() => setEditorTab('logs')}>{t('findsmith-project-logs')}</button></>}{pageTypos ? <button type="button" className={editorPanel === 'typos' ? 'active' : ''} onClick={() => setEditorTab('typos')}>{t('findsmith-project-typos')}{pageTypos.stats.length > 0 ? ` (${pageTypos.stats.length})` : ''}</button> : <span className="inactive" aria-disabled="true" title={t('findsmith-project-typos-off')}>{t('findsmith-project-typos')}</span>}</div>
+        {editorPanel === 'typos' && pageTypos ? <TyposPanel typos={pageTypos} /> : editorPanel === 'history' && review?.page && review.current ? <HistoryPanel projectId={projectId} jobId={review.job_id} title={review.current.title} revisionId={review.page.revision_id} /> : editorPanel === 'backlinks' && review?.page && review.current ? <BacklinksPanel projectId={projectId} jobId={review.job_id} title={review.current.title} revisionId={review.page.revision_id} /> : editorPanel === 'logs' && review?.page && review.current ? <LogsPanel projectId={projectId} jobId={review.job_id} title={review.current.title} revisionId={review.page.revision_id} /> : review ? <>
           {review.page_error && <ErrorBox message={review.page_error} />}
           {review.status === 'complete' && <div className="notice review-finished" role="status"><p>{t('findsmith-project-review-finished', review.saved, review.skipped)}</p><button disabled={!!busy} onClick={() => submitProject(`/api/projects/${projectId}`, t('findsmith-project-busy-applying-rules'), true)}>{t('findsmith-project-apply-rules')}</button></div>}
           {review.page ? <>

@@ -1,4 +1,4 @@
-//! Read-only tabs beside the current page of a review: History and What links here.
+//! Read-only tabs beside the current page of a review: History, What links here, and Logs.
 
 use axum::{
     extract::{Path, State},
@@ -11,7 +11,7 @@ use crate::{
     auth::CurrentUser,
     jobs::{JobRepository, JobState},
     localization,
-    mediawiki::{Backlink, HistoryRevision, page_backlinks, page_history},
+    mediawiki::{Backlink, HistoryRevision, LogEntry, page_backlinks, page_history, page_logs},
     projects::ProjectRepository,
 };
 
@@ -34,6 +34,15 @@ struct BacklinksResponse {
     /// The wiki's `index.php`, for links to the pages and to Special:WhatLinksHere.
     index_url: String,
     pages: Vec<Backlink>,
+    more: bool,
+}
+
+#[derive(Serialize)]
+struct LogsResponse {
+    title: String,
+    /// The wiki's `index.php`, for links to users, pages, and Special:Log.
+    index_url: String,
+    entries: Vec<LogEntry>,
     more: bool,
 }
 
@@ -95,6 +104,35 @@ pub async fn job_page_backlinks(
             more: backlinks.more,
         }),
         Err(error) => wiki_error("Could not load links", &error, &id),
+    }
+}
+
+/// Log entries about the review's current page, for the Logs tab.
+pub async fn job_page_logs(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, job_id)): Path<(String, String)>,
+) -> Response {
+    let page = match current_page(&state, &user, &id, &job_id).await {
+        Ok(page) => page,
+        Err(response) => return *response,
+    };
+    match page_logs(
+        &page.wiki_url,
+        &state.user_agent,
+        &user.access_token,
+        &page.title,
+        &localization::current_language(),
+    )
+    .await
+    {
+        Ok(logs) => render(LogsResponse {
+            index_url: index_url(&page.wiki_url),
+            title: page.title,
+            entries: logs.entries,
+            more: logs.more,
+        }),
+        Err(error) => wiki_error("Could not load logs", &error, &id),
     }
 }
 

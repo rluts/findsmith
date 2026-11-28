@@ -8,6 +8,7 @@ All notable changes to FindSmith are documented in this file. The format is base
 
 - A **History** tab beside the current page in a review lists the page's latest 50 revisions, like AWB's History tab: the date with a link to the diff, the user with a link to their contributions, the size change, minor edits, and the edit summary. A link opens the full history on the wiki.
 - A **What links here** tab beside the current page in a review lists the first 100 pages that link to it, in any namespace, and marks redirects. A link opens Special:WhatLinksHere on the wiki.
+- A **Logs** tab beside the current page in a review lists the latest 50 log entries about the page, such as moves, protections, and deletions, with the wiki's own log names in the interface language. A link opens Special:Log for the page on the wiki.
 
 ### Changed
 

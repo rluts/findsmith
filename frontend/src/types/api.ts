@@ -27,3 +27,5 @@ export type HistoryRevision = { revision_id: number; timestamp: string; user: st
 export type PageHistory = { title: string; index_url: string; revisions: HistoryRevision[] }
 export type Backlink = { title: string; namespace: number; redirect: boolean }
 export type PageBacklinks = { title: string; index_url: string; pages: Backlink[]; more: boolean }
+export type LogEntry = { log_id: number; timestamp: string; log_type: string; log_name: string; action: string | null; user: string | null; comment: string | null; target_title: string | null }
+export type PageLogs = { title: string; index_url: string; entries: LogEntry[]; more: boolean }
