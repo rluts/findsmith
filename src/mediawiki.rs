@@ -712,6 +712,115 @@ pub async fn revisions_since(
     })
 }
 
+/// Number of revisions shown in the History tab.
+pub const PAGE_HISTORY_LIMIT: usize = 50;
+
+/// One revision in a page's history. Hidden users and summaries are `None`.
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+pub struct HistoryRevision {
+    pub revision_id: u64,
+    pub timestamp: String,
+    pub user: Option<String>,
+    pub comment: Option<String>,
+    pub minor: bool,
+    pub size: u64,
+    /// Change in bytes from the previous revision; `None` for the oldest one listed
+    /// when older revisions exist.
+    pub size_change: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct PageHistoryResponse {
+    #[serde(default)]
+    query: Option<PageHistoryQuery>,
+}
+
+#[derive(Deserialize)]
+struct PageHistoryQuery {
+    pages: Vec<PageHistoryPage>,
+}
+
+#[derive(Deserialize)]
+struct PageHistoryPage {
+    #[serde(default)]
+    revisions: Vec<ApiHistoryRevision>,
+}
+
+#[derive(Deserialize)]
+struct ApiHistoryRevision {
+    revid: u64,
+    #[serde(default)]
+    parentid: u64,
+    #[serde(default)]
+    timestamp: String,
+    #[serde(default)]
+    user: Option<String>,
+    #[serde(default)]
+    userhidden: bool,
+    #[serde(default)]
+    comment: Option<String>,
+    #[serde(default)]
+    commenthidden: bool,
+    #[serde(default)]
+    minor: bool,
+    #[serde(default)]
+    size: u64,
+}
+
+/// Lists the newest [`PAGE_HISTORY_LIMIT`] revisions of a page, newest first.
+/// Only metadata is requested, never page text.
+pub async fn page_history(
+    wiki_url: &str,
+    user_agent: &str,
+    access_token: &str,
+    title: &str,
+) -> Result<Vec<HistoryRevision>, mwapi::Error> {
+    let client = authenticated_client(wiki_url, user_agent, access_token).await?;
+    // One extra revision gives the size change of the oldest one shown.
+    let limit = (PAGE_HISTORY_LIMIT + 1).to_string();
+    let response: PageHistoryResponse = client
+        .get([
+            ("action", "query"),
+            ("prop", "revisions"),
+            ("rvprop", "ids|timestamp|user|comment|flags|size"),
+            ("rvlimit", limit.as_str()),
+            ("titles", title),
+            ("formatversion", "2"),
+        ])
+        .await?;
+    Ok(history_revisions(
+        response
+            .query
+            .into_iter()
+            .flat_map(|query| query.pages)
+            .flat_map(|page| page.revisions)
+            .collect(),
+    ))
+}
+
+fn history_revisions(revisions: Vec<ApiHistoryRevision>) -> Vec<HistoryRevision> {
+    let sizes: Vec<u64> = revisions.iter().map(|revision| revision.size).collect();
+    revisions
+        .into_iter()
+        .enumerate()
+        .take(PAGE_HISTORY_LIMIT)
+        .map(|(index, revision)| {
+            let previous = sizes.get(index + 1).copied();
+            // The page's first revision has no parent and starts from zero bytes.
+            let previous = previous.or((revision.parentid == 0).then_some(0));
+            HistoryRevision {
+                revision_id: revision.revid,
+                timestamp: revision.timestamp,
+                user: revision.user.filter(|_| !revision.userhidden),
+                comment: revision.comment.filter(|_| !revision.commenthidden),
+                minor: revision.minor,
+                size: revision.size,
+                size_change: previous.map(|previous| revision.size as i64 - previous as i64),
+            }
+        })
+        .collect()
+}
+
 #[derive(Deserialize)]
 struct PageResponse {
     curtimestamp: String,
@@ -1140,6 +1249,46 @@ mod tests {
 
     fn title_query(value: serde_json::Value) -> TitleQuery {
         serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn history_lists_size_changes_and_hides_suppressed_fields() {
+        let page: PageHistoryPage = serde_json::from_value(serde_json::json!({"revisions": [
+            {"revid": 3, "parentid": 2, "timestamp": "2026-11-03T00:00:00Z", "user": "B", "comment": "fix", "minor": true, "size": 90},
+            {"revid": 2, "parentid": 1, "timestamp": "2026-11-02T00:00:00Z", "userhidden": true, "commenthidden": true, "size": 100},
+            {"revid": 1, "parentid": 0, "timestamp": "2026-11-01T00:00:00Z", "user": "A", "comment": "new", "size": 40}
+        ]}))
+        .unwrap();
+        let history = history_revisions(page.revisions);
+        assert_eq!(
+            history
+                .iter()
+                .map(|revision| revision.size_change)
+                .collect::<Vec<_>>(),
+            [Some(-10), Some(60), Some(40)]
+        );
+        assert!(history[0].minor);
+        assert_eq!(history[1].user, None);
+        assert_eq!(history[1].comment, None);
+        assert_eq!(history[2].user.as_deref(), Some("A"));
+
+        let long: Vec<ApiHistoryRevision> = (0..=PAGE_HISTORY_LIMIT as u64)
+            .rev()
+            .map(|revid| ApiHistoryRevision {
+                revid: revid + 1,
+                parentid: revid,
+                timestamp: String::new(),
+                user: None,
+                userhidden: false,
+                comment: None,
+                commenthidden: false,
+                minor: false,
+                size: revid,
+            })
+            .collect();
+        let history = history_revisions(long);
+        assert_eq!(history.len(), PAGE_HISTORY_LIMIT);
+        assert_eq!(history.last().unwrap().size_change, Some(1));
     }
 
     #[test]

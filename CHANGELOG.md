@@ -4,6 +4,10 @@ All notable changes to FindSmith are documented in this file. The format is base
 
 ## **Unreleased**
 
+### Added
+
+- A **History** tab beside the current page in a review lists the page's latest 50 revisions, like AWB's History tab: the date with a link to the diff, the user with a link to their contributions, the size change, minor edits, and the edit summary. A link opens the full history on the wiki.
+
 ### Changed
 
 - Saves marked as bot edits need to be only 2 seconds after the account's previous save instead of 5. Other saves still wait 5 seconds.

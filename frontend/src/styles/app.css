@@ -158,7 +158,7 @@ main { flex: 1; }
 .tabs button { cursor: pointer; }
 .tabs button:hover { background: linear-gradient(#f2f9fe, #d6ecfb); border-color: #7da2ce; }
 .tabs .active, .tabs .active:hover { background: white; border-color: #8e959c; height: 28px; font-weight: 600; position: relative; top: 1px; box-shadow: inset 0 2px 0 #f5a623; }
-.tabs .inactive { color: #9a9ea3; cursor: default; background: #ebedef; }
+.tabs .inactive, .tabs button:disabled, .tabs button:disabled:hover { color: #9a9ea3; cursor: default; background: #ebedef; border-color: #a7adb3; }
 
 /* Sources */
 .source-list { height: 315px; margin: 7px 0; }
@@ -317,3 +317,14 @@ mark { background: #8ee086; border-radius: 2px; color: inherit; }
 .typo-stats tr.changed td:first-child { border-inline-start: 3px solid #3a9a5b; }
 .typo-problems ul { margin: 6px 0; padding-inline-start: 20px; max-height: 240px; overflow: auto; }
 .typo-problems code { word-break: break-all; }
+.history-panel { display: grid; gap: 8px; align-content: start; }
+.history-panel p { margin: 0; }
+.history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.history-table th, .history-table td { border: 1px solid #c8ccd1; padding: 3px 6px; text-align: start; vertical-align: top; }
+.history-table th { background: #eceef0; }
+.history-table td { overflow-wrap: anywhere; }
+.history-table td:first-child { white-space: nowrap; }
+.history-table .size-added { color: #006400; }
+.history-table .size-removed { color: #8b0000; }
+.history-table .hidden-field { color: var(--text-muted); text-decoration: line-through; }
+.history-table .minor-edit { font-weight: bold; text-decoration: none; margin-inline-end: 4px; }

@@ -6,6 +6,7 @@ use crate::auth::AuthMode;
 
 mod edit;
 mod health;
+mod history;
 mod job_actions;
 mod language;
 mod preview;
@@ -20,6 +21,7 @@ mod summary;
 mod wikis;
 
 pub use health::{healthz, readyz};
+pub use history::job_page_history;
 pub use job_actions::{job_action, job_queue_action};
 pub use language::{language_middleware, set_language, translation_languages, translations};
 pub use preview::{page_preview, render_preview};
