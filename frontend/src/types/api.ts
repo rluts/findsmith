@@ -25,3 +25,5 @@ export type Review = { project_id: string; project_name: string; job_id: string;
 export type ActionResult = { ok: true; redirect: string; id: string | null }
 export type HistoryRevision = { revision_id: number; timestamp: string; user: string | null; comment: string | null; minor: boolean; size: number; size_change: number | null }
 export type PageHistory = { title: string; index_url: string; revisions: HistoryRevision[] }
+export type Backlink = { title: string; namespace: number; redirect: boolean }
+export type PageBacklinks = { title: string; index_url: string; pages: Backlink[]; more: boolean }

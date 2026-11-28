@@ -821,6 +821,68 @@ fn history_revisions(revisions: Vec<ApiHistoryRevision>) -> Vec<HistoryRevision>
         .collect()
 }
 
+/// Number of linking pages shown in the What links here tab.
+pub const BACKLINKS_LIMIT: usize = 100;
+
+/// A page that links to the current page.
+#[derive(Debug, PartialEq, Eq, Deserialize, serde::Serialize)]
+pub struct Backlink {
+    pub title: String,
+    #[serde(rename(deserialize = "ns"))]
+    pub namespace: i32,
+    #[serde(default)]
+    pub redirect: bool,
+}
+
+/// The first linking pages, and whether there are more.
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+pub struct Backlinks {
+    pub pages: Vec<Backlink>,
+    pub more: bool,
+}
+
+#[derive(Deserialize)]
+struct BacklinksResponse {
+    #[serde(default)]
+    query: Option<BacklinksQuery>,
+    #[serde(default, rename = "continue")]
+    continuation: Option<Value>,
+}
+
+#[derive(Deserialize)]
+struct BacklinksQuery {
+    #[serde(default)]
+    backlinks: Vec<Backlink>,
+}
+
+/// Lists the first [`BACKLINKS_LIMIT`] pages in any namespace that link to a page,
+/// including redirects to it, like Special:WhatLinksHere.
+pub async fn page_backlinks(
+    wiki_url: &str,
+    user_agent: &str,
+    access_token: &str,
+    title: &str,
+) -> Result<Backlinks, mwapi::Error> {
+    let client = authenticated_client(wiki_url, user_agent, access_token).await?;
+    let limit = BACKLINKS_LIMIT.to_string();
+    let response: BacklinksResponse = client
+        .get([
+            ("action", "query"),
+            ("list", "backlinks"),
+            ("bltitle", title),
+            ("bllimit", limit.as_str()),
+            ("formatversion", "2"),
+        ])
+        .await?;
+    Ok(Backlinks {
+        pages: response
+            .query
+            .map(|query| query.backlinks)
+            .unwrap_or_default(),
+        more: response.continuation.is_some(),
+    })
+}
+
 #[derive(Deserialize)]
 struct PageResponse {
     curtimestamp: String,
@@ -1249,6 +1311,31 @@ mod tests {
 
     fn title_query(value: serde_json::Value) -> TitleQuery {
         serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn backlinks_read_namespaces_redirects_and_continuation() {
+        let response: BacklinksResponse = serde_json::from_value(serde_json::json!({
+            "continue": {"blcontinue": "0|12", "continue": "-||"},
+            "query": {"backlinks": [
+                {"pageid": 1, "ns": 0, "title": "Kyiv"},
+                {"pageid": 2, "ns": 0, "title": "Kiev", "redirect": true},
+                {"pageid": 3, "ns": 10, "title": "Template:Cities"}
+            ]}
+        }))
+        .unwrap();
+        assert!(response.continuation.is_some());
+        let pages = response.query.unwrap().backlinks;
+        assert_eq!(
+            pages[1],
+            Backlink {
+                title: "Kiev".to_owned(),
+                namespace: 0,
+                redirect: true
+            }
+        );
+        assert_eq!(pages[2].namespace, 10);
+        assert!(!pages[0].redirect);
     }
 
     #[test]

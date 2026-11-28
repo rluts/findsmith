@@ -1,25 +1,14 @@
-import { useEffect, useState } from 'react'
 import { Busy, ErrorBox } from './Shell'
-import { ApiError, getJson } from '../lib/api'
+import { useCurrentPageData, wikiLink as link } from '../lib/currentPageData'
 import { useI18n } from '../lib/i18n'
 import type { PageHistory } from '../types/api'
-
-const link = (indexUrl: string, params: Record<string, string>) => `${indexUrl}?${new URLSearchParams(params)}`
 
 /** Recent revisions of the review's current page, like AWB's History tab. */
 export function HistoryPanel({ projectId, jobId, title, revisionId }: { projectId: string; jobId: string; title: string; revisionId: number }) {
   const { t, locale } = useI18n()
-  const [history, setHistory] = useState<{ key: string; data?: PageHistory; error?: string } | null>(null)
   // A new revision after a save, or the next page, loads the history again.
-  const key = `${title}:${revisionId}`
-  useEffect(() => {
-    let active = true
-    getJson<PageHistory>(`/api/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}/history`)
-      .then(data => { if (active) setHistory({ key, data }) })
-      .catch((error: unknown) => { if (active) setHistory({ key, error: error instanceof ApiError ? error.message : String(error) }) })
-    return () => { active = false }
-  }, [projectId, jobId, key])
-  if (!history || history.key !== key) return <Busy />
+  const history = useCurrentPageData<PageHistory>(projectId, jobId, 'history', `${title}:${revisionId}`)
+  if (!history) return <Busy />
   if (history.error || !history.data) return <ErrorBox message={history.error ?? ''} />
   const { index_url: indexUrl, revisions } = history.data
   const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })

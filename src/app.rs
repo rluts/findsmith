@@ -22,10 +22,11 @@ use crate::{
     mediawiki::owner_identity,
     web::{
         AppState, add_wiki, autosave_project, build_project, create_project, delete_project,
-        delete_saved_rule, duplicate_project, healthz, job_action, job_page_history,
-        job_queue_action, job_recompute, job_review, language_middleware, page_preview, project,
-        readyz, render_preview, save_rule, saved_rules, session, set_language, start_job,
-        translation_languages, translations, update_project, update_saved_rule, wikis, workspace,
+        delete_saved_rule, duplicate_project, healthz, job_action, job_page_backlinks,
+        job_page_history, job_queue_action, job_recompute, job_review, language_middleware,
+        page_preview, project, readyz, render_preview, save_rule, saved_rules, session,
+        set_language, start_job, translation_languages, translations, update_project,
+        update_saved_rule, wikis, workspace,
     },
 };
 
@@ -86,6 +87,10 @@ pub async fn router(config: Config, database: DatabaseConnection) -> AppResult<R
         .route(
             "/api/projects/{id}/jobs/{job_id}/history",
             get(job_page_history),
+        )
+        .route(
+            "/api/projects/{id}/jobs/{job_id}/backlinks",
+            get(job_page_backlinks),
         )
         .route(
             "/api/projects/{id}/jobs/{job_id}/queue",

@@ -328,3 +328,7 @@ mark { background: #8ee086; border-radius: 2px; color: inherit; }
 .history-table .size-removed { color: #8b0000; }
 .history-table .hidden-field { color: var(--text-muted); text-decoration: line-through; }
 .history-table .minor-edit { font-weight: bold; text-decoration: none; margin-inline-end: 4px; }
+.backlinks-panel { display: grid; gap: 8px; align-content: start; }
+.backlinks-panel p { margin: 0; }
+.backlinks-list { margin: 0; padding-inline-start: 20px; font-size: 13px; }
+.backlinks-list .redirect-marker { color: var(--text-muted); }
