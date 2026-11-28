@@ -6,12 +6,16 @@ All notable changes to FindSmith are documented in this file. The format is base
 
 ### Added
 
+- Typo fixing with the wiki's `Project:AutoWikiBrowser/Typos` list, as in AutoWikiBrowser's RegExTypoFix. Turn it on in **Options** with "Fix typos with the wiki's AutoWikiBrowser typo list"; it is off by default. It runs after the replacement rules, skips templates, links, quotations, italics, comments and references the same way, and adds AWB's "typos fixed: …" text to the suggested edit summary. The typo lists are written for .NET regular expressions and run with .NET behaviour.
+- A **Typos** tab beside the current page shows which typo rules matched, and the rules from the list that could not be used.
+- Skip option "Skip pages where no typo is fixed".
 - A **History** tab beside the current page in a review lists the page's latest 50 revisions, like AWB's History tab: the date with a link to the diff, the user with a link to their contributions, the size change, minor edits, and the edit summary. A link opens the full history on the wiki.
 - A **What links here** tab beside the current page in a review lists the first 100 pages that link to it, in any namespace, and marks redirects. A link opens Special:WhatLinksHere on the wiki.
 - A **Logs** tab beside the current page in a review lists the latest 50 log entries about the page, such as moves, protections, and deletions, with the wiki's own log names in the interface language. A link opens Special:Log for the page on the wiki.
 
 ### Changed
 
+- Regex replacement rules and regex skip conditions now use .NET regular-expression syntax, as in AutoWikiBrowser, so AWB find-and-replace settings work unchanged. This adds lookbehind of any length, backreferences, character-class subtraction, and `$1a`-style replacements. Rules written for Rust syntax may need updating: `(?P<name>…)` becomes `(?<name>…)`, `\pL` becomes `\p{L}`, `[[:alpha:]]` and `&&`/`--` class operations are not supported, and `$` also matches before a final newline. A rule that runs too long on a page now stops with an error instead of hanging.
 - Saves marked as bot edits need to be only 2 seconds after the account's previous save instead of 5. Other saves still wait 5 seconds.
 - The **Watchlist** page source is hidden for now, because FindSmith's OAuth consumer does not yet have the "View your watchlist" grant. Loading a watchlist failed with `permissiondenied`. It will return in a later version.
 - Pages are not skipped automatically, and pre-parse skips no pages, while the project has no enabled rules. Before, every page was skipped as unchanged.
