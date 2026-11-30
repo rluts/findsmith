@@ -39,7 +39,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true
-    const available = getJson<LanguageOption[]>('/api/translations', 'default').then(codes => {
+    const available = getJson<LanguageOption[]>(`/api/translations?v=${encodeURIComponent(build)}`, 'default').then(codes => {
       if (active) setLanguages(codes)
     })
     getJson<Session>('/api/session').then(async current => {
