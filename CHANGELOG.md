@@ -2,7 +2,7 @@
 
 All notable changes to FindSmith are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## **Unreleased**
+## [Unreleased]
 
 ### Added
 
@@ -16,6 +16,21 @@ All notable changes to FindSmith are documented in this file. The format is base
 ### Changed
 
 - Regex replacement rules and regex skip conditions now use .NET regular-expression syntax, as in AutoWikiBrowser, so AWB find-and-replace settings work unchanged. This adds lookbehind of any length, backreferences, character-class subtraction, and `$1a`-style replacements. Rules written for Rust syntax may need updating: `(?P<name>…)` becomes `(?<name>…)`, `\pL` becomes `\p{L}`, `[[:alpha:]]` and `&&`/`--` class operations are not supported, and `$` also matches before a final newline. A rule that runs too long on a page now stops with an error instead of hanging.
+
+### Fixed
+
+- The error of a failed page list build is hidden once the project's page sources have changed. Before, it stayed after the failing source was removed.
+
+## [0.1.0-beta.3] - 2026-11-30
+
+### Fixed
+
+- The language menu shows languages added in a new version right after it is deployed. Before, the browser could keep showing the old list for up to 5 minutes.
+
+## [0.1.0-beta.2] - 2026-11-30
+
+### Changed
+
 - Saves marked as bot edits need to be only 2 seconds after the account's previous save instead of 5. Other saves still wait 5 seconds.
 - The **Watchlist** page source is hidden for now, because FindSmith's OAuth consumer does not yet have the "View your watchlist" grant. Loading a watchlist failed with `permissiondenied`. It will return in a later version.
 - Pages are not skipped automatically, and pre-parse skips no pages, while the project has no enabled rules. Before, every page was skipped as unchanged.
@@ -150,6 +165,8 @@ First tagged version.
 - Interface translation using the MediaWiki message format for translatewiki.net.
 - The FindSmith logo and updated styles.
 
+[0.1.0-beta.3]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.3
+[0.1.0-beta.2]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.2
 [0.1.0-beta.1]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.1
 [0.1.0-alpha.7]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-alpha.7
 [0.1.0-alpha.6]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-alpha.6

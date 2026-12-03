@@ -172,7 +172,8 @@ async fn start_job_response(
         state.namespaces.clone(),
         state.typos.clone(),
     );
-    let job_state = JobState::building(queue_limit);
+    let mut job_state = JobState::building(queue_limit);
+    job_state.generation_sources = Some(state.ordered_sources());
     match JobRepository::new(database)
         .create(owner, project_id, &project.wiki_url, config, job_state)
         .await

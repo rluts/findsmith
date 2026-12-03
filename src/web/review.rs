@@ -25,7 +25,8 @@ use crate::{
 
 use super::AppState;
 use super::preview::{RulePreviewView, protection_text};
-use super::project_form::category_prefix_for_wiki;
+use super::project_form::{category_prefix_for_wiki, page_source_views};
+use super::projects::PageSourceView;
 use super::responses::{
     csrf_error, error_page, internal_error, job_error_response, job_not_found,
     project_error_response, render,
@@ -50,6 +51,7 @@ struct ReviewResponse<'a> {
     suggested_edit_summary: String,
     edit_summary_attribution_link: &'static str,
     generation_message: String,
+    generation_sources: Option<Vec<PageSourceView>>,
     generation_found: usize,
     generation_duplicates: usize,
     generation_limit_reached: bool,
@@ -237,6 +239,7 @@ async fn review_response(
             .unwrap_or_else(|| suggested_edit_summary(&config.rules)),
         edit_summary_attribution_link: EDIT_SUMMARY_ATTRIBUTION_LINK,
         generation_message: localization::from_source(&state.generation_message),
+        generation_sources: state.generation_sources.as_deref().map(page_source_views),
         generation_found: state.generation_found,
         generation_duplicates: state.generation_duplicates,
         generation_limit_reached: state.generation_limit_reached,

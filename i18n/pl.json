@@ -1,7 +1,8 @@
 {
 	"@metadata": {
 		"authors": [
-			"PanWor"
+			"PanWor",
+			"RLuts"
 		]
 	},
 	"findsmith-app-title": "Narzędzie do znajdowania i zamiany tekstu dla projektów Wikimedia",
@@ -133,6 +134,9 @@
 	"findsmith-project-shown-count": "Wyświetlono $1 z $2",
 	"findsmith-project-preparse-progress": "Wstępne przetwarzanie $1 z $2 {{PLURAL:$2|strony|stron}}. Strony bez zmian są pomijane; strony ze zmianami pozostają na liście.",
 	"findsmith-project-summary-length": "$1/500 znaków, wliczając stały dopisek",
+	"findsmith-project-edit-summary-apply-to-all": "Użyj tego opisu zmian dla wszystkich stron",
+	"findsmith-project-edit-summary-shared": "Ten opis zmian jest używany dla każdej strony w kolejce zamiast sugerowanego.",
+	"findsmith-project-edit-summary-use-suggested": "Użyj sugerowanych opisów zmian",
 	"findsmith-project-rule-count": "Reguła $1: $2",
 	"findsmith-project-rule-number": "Reguła $1",
 	"findsmith-project-rule-kind-category": "kategoria",
@@ -150,9 +154,9 @@
 	"findsmith-project-result-maxlag": "Wiki przeciążona",
 	"findsmith-project-result-abuse-filter": "Filtr nadużyć",
 	"findsmith-project-result-unknown": "Nieznany błąd",
-	"findsmith-project-operations-count": "a$1 {{PLURAL:$1|operacja|operacje|operacji}}",
-	"findsmith-project-revision": "Wersja $1",
-	"findsmith-project-namespace-short": "Przestrzeń $1",
+	"findsmith-project-operations-count": "$1 {{PLURAL:$1|operacja|operacje|operacji}}",
+	"findsmith-project-revision": "Wersja: $1",
+	"findsmith-project-namespace-short": "Przestrzeń: $1",
 	"findsmith-project-protection": "Zabezpieczenie: $1",
 	"findsmith-project-config-subtitle": "Projekt · $1 · wersja konfiguracji: $2",
 	"findsmith-project-review-position": "Strona $1 z $2 · zapisano: $3 · pominięto: $4",

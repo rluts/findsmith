@@ -34,6 +34,20 @@ function localConfiguration(project: Project): Partial<Project> {
   return { project_name, queue_limit, page_title, skip, typos, sources, namespace_options, rules, page_preview, page_preview_error }
 }
 
+/** Sources as the server reads them: trimmed lines, without empty sources. */
+function sourcesKey(sources: Source[]) {
+  return JSON.stringify(sources
+    .map(({ kind, value }) => [kind, value.split('\n').map(line => line.trim()).filter(Boolean)] as const)
+    .filter(([, lines]) => lines.length > 0))
+}
+
+/** Whether a build's error is about sources the project no longer has. */
+function buildSourcesChanged(review: Review, sources: Source[]) {
+  const current = sourcesKey(sources)
+  // Older jobs did not record their sources, but a build always has at least one.
+  return review.generation_sources ? current !== sourcesKey(review.generation_sources) : current === '[]'
+}
+
 /** Identifies the page revision a review's proposed text was computed for. */
 function reviewPageKey(review: Review) {
   return review.page ? `${review.job_id}:${review.position}:${review.current?.title ?? ''}:${review.page.revision_id}` : ''
@@ -566,7 +580,7 @@ export function ProjectPage({ projectId, jobId }: { projectId: string; jobId?: s
           <label>{t('findsmith-project-maximum-pages')}<input type="number" min="1" max="500" value={project.queue_limit} onChange={event => update({queue_limit: Number(event.target.value)})} /></label>
         </details>
         <button className="primary build-list" disabled={!!busy} onClick={() => submitProject(`/api/projects/${projectId}/build`, t('findsmith-project-busy-building'), true, true)}>{t('findsmith-project-build-page-list')}</button>
-        {review && <>{review.status === 'failed' && review.generation_message && <ErrorBox message={review.generation_message} />}{review.status === 'cancelled' && review.generation_message && <p className="notice">{review.generation_message}</p>}{building && <div className="generation"><progress /><p>{review.generation_message}</p>{review.generation_found > 0 && <p>{t('findsmith-project-generation-found', review.generation_found, review.generation_duplicates)}</p>}{review.generation_limit_reached && <p>{t('findsmith-project-generation-limit-reached', review.queue_limit)}</p>}<button className="danger" onClick={() => reviewAction('cancel')}>{t('findsmith-project-cancel-generation')}</button></div>}
+        {review && <>{review.status === 'failed' && review.generation_message && !buildSourcesChanged(review, project.sources) && <ErrorBox message={review.generation_message} />}{review.status === 'cancelled' && review.generation_message && <p className="notice">{review.generation_message}</p>}{building && <div className="generation"><progress /><p>{review.generation_message}</p>{review.generation_found > 0 && <p>{t('findsmith-project-generation-found', review.generation_found, review.generation_duplicates)}</p>}{review.generation_limit_reached && <p>{t('findsmith-project-generation-limit-reached', review.queue_limit)}</p>}<button className="danger" onClick={() => reviewAction('cancel')}>{t('findsmith-project-cancel-generation')}</button></div>}
           <details className="queue-tools"><summary>{t('findsmith-project-list-tools')}</summary><label>{t('findsmith-project-find-title')}<input value={queueFilter} onChange={event => setQueueFilter(event.target.value)} placeholder={t('findsmith-project-filter-placeholder')} /></label><label>{t('findsmith-project-status')}<select value={queueStatus} onChange={event => setQueueStatus(event.target.value)}><option value="all">{t('findsmith-project-all-statuses')}</option><option value="pending">{t('findsmith-project-pending')}</option><option value="saved">{t('findsmith-project-saved')}</option><option value="skipped">{t('findsmith-project-skipped')}</option><option value="missing">{t('findsmith-project-missing')}</option><option value="invalid">{t('findsmith-project-invalid')}</option></select></label><p>{t('findsmith-project-shown-count', shownQueue.length, review.queue.length)}</p><div className="row-actions"><button disabled={queueLocked || !!busy} onClick={() => queueAction('sort_by_title')}>{t('findsmith-project-sort-by-title')}</button><button onClick={exportQueue}>{t('findsmith-project-export-csv')}</button></div></details>
           <div className="queue-list listbox">{shownQueue.map(({entry, index}) => <div className={`queue-row ${index + 1 === review.position ? 'selected' : ''}`} key={`${entry.title}-${index}`}><button type="button" className="queue-select" disabled={queueLocked || !!busy} aria-current={index + 1 === review.position ? 'page' : undefined} onClick={() => queueAction('select', index)}><span>{index + 1}</span><strong title={entry.reason ? `${entry.title}\n${entry.reason}` : entry.title}>{entry.title}</strong></button><i>{queueStatusLabel(entry.status)}</i>{!building && <span className="row-actions"><button aria-label={t('findsmith-project-move-item-up', entry.title)} disabled={queueFrozen || index === 0} onClick={() => queueAction('move_up', index)}>↑</button><button aria-label={t('findsmith-project-move-item-down', entry.title)} disabled={queueFrozen || index === review.queue.length - 1} onClick={() => queueAction('move_down', index)}>↓</button><button aria-label={t('findsmith-project-remove-item', entry.title)} disabled={queueFrozen} onClick={() => queueAction('remove', index)}>×</button></span>}</div>)}</div>
           {!building && <><AppendPages disabled={queueFrozen} onAppend={titles => queueAction('append', 0, titles)} /><button className="danger clear-queue" disabled={queueFrozen || !review.queue.length} onClick={() => { if (window.confirm(t('findsmith-project-confirm-clear-queue'))) void queueAction('clear') }}>{t('findsmith-project-clear-queue')}</button></>}</>}
