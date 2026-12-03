@@ -2,6 +2,12 @@
 
 All notable changes to FindSmith are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The error of a failed page list build is hidden once the project's page sources have changed. Before, it stayed after the failing source was removed.
+
 ## [0.1.0-beta.3] - 2026-11-30
 
 ### Fixed

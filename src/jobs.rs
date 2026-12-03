@@ -8,7 +8,11 @@ use sea_orm::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{entities::job, projects::ReplacementRule, skip::SkipOptions};
+use crate::{
+    entities::job,
+    projects::{PageSource, ReplacementRule},
+    skip::SkipOptions,
+};
 
 pub const JOB_CONFIG_VERSION: u32 = 1;
 
@@ -108,6 +112,10 @@ pub struct JobState {
     pub queue: Vec<QueueEntry>,
     #[serde(default)]
     pub generation_message: String,
+    /// The sources the list was built from; `None` for jobs created before
+    /// sources were recorded and for jobs that reuse another job's list.
+    #[serde(default)]
+    pub generation_sources: Option<Vec<PageSource>>,
     #[serde(default = "default_queue_limit")]
     pub queue_limit: usize,
     #[serde(default)]
@@ -164,6 +172,7 @@ impl JobState {
             position: 0,
             queue,
             generation_message: String::new(),
+            generation_sources: None,
             queue_limit: crate::projects::MAX_QUEUE_LIMIT,
             generation_found: 0,
             generation_duplicates: 0,
@@ -183,6 +192,7 @@ impl JobState {
             position: 0,
             queue: Vec::new(),
             generation_message: "findsmith-api-generation-preparing".to_owned(),
+            generation_sources: None,
             queue_limit,
             generation_found: 0,
             generation_duplicates: 0,
@@ -712,6 +722,7 @@ mod tests {
         object.remove("edit_in_flight");
         object.remove("edit_policy_blocked");
         object.remove("policy_acknowledged");
+        object.remove("generation_sources");
         object.get_mut("queue").unwrap().as_array_mut().unwrap()[0]
             .as_object_mut()
             .unwrap()
@@ -724,6 +735,7 @@ mod tests {
         assert!(!restored.edit_in_flight);
         assert!(!restored.edit_policy_blocked);
         assert!(!restored.policy_acknowledged);
+        assert!(restored.generation_sources.is_none());
         assert!(restored.queue[0].edit_result.is_none());
         assert!(restored.queue[0].edit_attempt.is_none());
     }
