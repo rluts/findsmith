@@ -17,6 +17,8 @@ All notable changes to FindSmith are documented in this file. The format is base
 
 - Regex replacement rules and regex skip conditions now use .NET regular-expression syntax, as in AutoWikiBrowser, so AWB find-and-replace settings work unchanged. This adds lookbehind of any length, backreferences, character-class subtraction, and `$1a`-style replacements. Rules written for Rust syntax may need updating: `(?P<name>…)` becomes `(?<name>…)`, `\pL` becomes `\p{L}`, `[[:alpha:]]` and `&&`/`--` class operations are not supported, and `$` also matches before a final newline. A rule that runs too long on a page now stops with an error instead of hanging.
 
+## [0.1.0-beta.4] - 2026-12-03
+
 ### Fixed
 
 - The error of a failed page list build is hidden once the project's page sources have changed. Before, it stayed after the failing source was removed.
@@ -165,6 +167,7 @@ First tagged version.
 - Interface translation using the MediaWiki message format for translatewiki.net.
 - The FindSmith logo and updated styles.
 
+[0.1.0-beta.4]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.4
 [0.1.0-beta.3]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.3
 [0.1.0-beta.2]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.2
 [0.1.0-beta.1]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.1
