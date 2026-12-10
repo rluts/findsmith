@@ -2,6 +2,12 @@
 
 All notable changes to FindSmith are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.0-beta.5] - 2026-12-10
+
+### Changed
+
+- Localisation updates from translatewiki.net
+
 ## [0.1.0-beta.4] - 2026-12-03
 
 ### Fixed
@@ -152,6 +158,7 @@ First tagged version.
 - Interface translation using the MediaWiki message format for translatewiki.net.
 - The FindSmith logo and updated styles.
 
+[0.1.0-beta.5]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.5
 [0.1.0-beta.4]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.4
 [0.1.0-beta.3]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.3
 [0.1.0-beta.2]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.2
