@@ -4,6 +4,10 @@ All notable changes to FindSmith are documented in this file. The format is base
 
 ## [0.1.1] - 2026-12-20
 
+### Changed
+
+- The home page now shows a notice about user responsibility and Wikipedia policies instead of the alpha and beta version notices.
+
 ### Fixed
 
 - Trailing commas in Project:AutoWikiBrowser/CheckPageJSON no longer prevent adding a wiki or checking access (see mkwiki).

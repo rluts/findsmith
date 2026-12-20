@@ -121,11 +121,6 @@ dynamic_keys = {
         "spam", "conflict", "maxlag", "abuse-filter", "network", "unknown", "not-saved",
         "bot-exclusion"
     )
-} | {
-    # The home-page notice follows the pre-release stage of the package version.
-    f"findsmith-home-{stage}-{part}"
-    for stage in ("alpha", "beta")
-    for part in ("title", "message")
 }
 unused = sorted(key for key in english_keys if key not in code and key not in dynamic_keys)
 if unused:
