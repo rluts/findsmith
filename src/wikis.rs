@@ -309,9 +309,35 @@ fn validate_check_page(page: CheckPage) -> Result<(String, CheckList), String> {
         .next()
         .ok_or("CheckPageJSON has no readable revision.")?;
     // Only the content matters: it must parse as the AWB lists, whatever its content model.
-    let list: CheckList = serde_json::from_str(&revision.slots.main.content)
+    let content = strip_trailing_commas(&revision.slots.main.content);
+    let list: CheckList = serde_json::from_str(&content)
         .map_err(|_| "findsmith-api-checkpagejson-must-contain-awb-lists".to_owned())?;
     Ok((page.title, list))
+}
+
+/// Drops commas directly before a closing `]` or `}`, outside strings. Pages with the wikitext
+/// content model are not validated by MediaWiki, and AWB itself tolerates trailing commas.
+fn strip_trailing_commas(json: &str) -> String {
+    let mut output = String::with_capacity(json.len());
+    let mut in_string = false;
+    let mut escaped = false;
+    for (index, c) in json.char_indices() {
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                in_string = false;
+            }
+        } else if c == '"' {
+            in_string = true;
+        } else if c == ',' && json[index + 1..].trim_start().starts_with([']', '}']) {
+            continue;
+        }
+        output.push(c);
+    }
+    output
 }
 
 /// Wikidata items of `Template:In use` and `Template:Under construction`.
@@ -740,6 +766,14 @@ mod tests {
         wikitext_model["revisions"][0]["slots"]["main"]["contentmodel"] = "wikitext".into();
         let page = serde_json::from_value(wikitext_model).unwrap();
         assert!(validate_check_page(page).is_ok());
+        let mut trailing_commas = raw.clone();
+        trailing_commas["revisions"][0]["slots"]["main"]["content"] =
+            "{\n\t\"enabledusers\": [\n\t\t\"Alice\",\n\t\t\"A\\\",]\",\n\t],\n\t\"enabledbots\": [\n\t\t\"Bot\",\n\n\t],\n}"
+                .into();
+        let page = serde_json::from_value(trailing_commas).unwrap();
+        let (_, list) = validate_check_page(page).unwrap();
+        assert_eq!(list.enabledusers, ["Alice", "A\",]"]);
+        assert_eq!(list.enabledbots, ["Bot"]);
         let mut semi_protected = raw.clone();
         semi_protected["protection"][0]["level"] = "autoconfirmed".into();
         let page = serde_json::from_value(semi_protected).unwrap();

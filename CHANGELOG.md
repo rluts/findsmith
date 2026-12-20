@@ -2,6 +2,12 @@
 
 All notable changes to FindSmith are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Trailing commas in Project:AutoWikiBrowser/CheckPageJSON no longer prevent adding a wiki or checking access (see mkwiki).
+
 ## [0.1.0] - 2026-12-18
 
 First stable release. No changes since 0.1.0-beta.6.
