@@ -2,6 +2,13 @@
 
 All notable changes to FindSmith are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The footer now links to the changelog.
+- The home page now offers two ways to report a bug, below the translation link: Phabricator and emailing the developer.
+
 ## [0.1.1] - 2026-12-20
 
 ### Changed

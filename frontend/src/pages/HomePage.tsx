@@ -16,6 +16,7 @@ export function HomePage() {
         <p className="lead">{t('findsmith-home-lead')}</p>
         <div className="notice">{t('findsmith-home-responsibility')}</div>
         <p><a href="https://translatewiki.net/w/i.php?title=Special:Translate&group=findsmith" target="_blank" rel="noreferrer">Help translate</a></p>
+        <p>{t('findsmith-home-report-bug')} <a href="https://phabricator.wikimedia.org/tag/tool-findsmith/" target="_blank" rel="noreferrer">Phabricator</a> · <a href="https://en.wikipedia.org/wiki/Special:EmailUser/RLuts" target="_blank" rel="noreferrer">{t('findsmith-home-email-developer')}</a></p>
       </section>
       <section className="login panel">
         <h2>{t('findsmith-home-account')}</h2>
