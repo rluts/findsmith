@@ -3,7 +3,7 @@ import Banana from 'banana-i18n'
 import { getJson, postForm, setRequestFailedMessage } from './api'
 import type { Session } from '../types/api'
 
-type Catalog = { language: string; locale: string; messages: Record<string, string> }
+type Catalog = { language: string; locale: string; plural_locale: string; messages: Record<string, string> }
 export type LanguageOption = { code: string; locale: string }
 type I18n = { language: string; locale: string; languages: LanguageOption[]; t: (key: string, ...args: Array<string | number>) => string; setLanguage: (language: string) => Promise<void>; version: string }
 const Context = createContext<I18n | null>(null)
@@ -62,7 +62,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   }
 
   // The server already merged the fallback chain, so banana needs only this catalog.
-  const banana = useMemo(() => catalog && new Banana(catalog.locale, { messages: catalog.messages }), [catalog])
+  // `plural_locale` differs from `locale` where the language has no plural rules of its own.
+  const banana = useMemo(() => catalog && new Banana(catalog.plural_locale, { messages: catalog.messages }), [catalog])
 
   if (loadError) return <main className="center panel" role="alert">{loadError}</main>
   if (!catalog || !banana) return <main className="center panel">Loading…</main>

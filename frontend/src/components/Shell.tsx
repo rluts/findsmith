@@ -2,7 +2,11 @@ import { useState } from 'react'
 import { useI18n, type LanguageOption } from '../lib/i18n'
 import logoUrl from '../assets/logo.svg'
 
+// Names of languages that Intl.DisplayNames does not know.
+const languageNames: Record<string, string> = { skr: 'سرائیکی', 'skr-arab': 'سرائیکی' }
+
 function languageName({ code, locale }: LanguageOption): string {
+  if (languageNames[code]) return languageNames[code]
   // Intl rejects private-use subtags such as de-x-formal, so name the base language.
   const [base, privateUse] = locale.split('-x-')
   try {

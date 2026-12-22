@@ -11,6 +11,8 @@ pub struct Model {
     pub check_page: String,
     pub namespaces_json: Json,
     pub in_use_templates_json: Json,
+    pub content_language: Option<String>,
+    pub rtl: Option<bool>,
     pub created_at: DateTimeUtc,
     pub updated_at: DateTimeUtc,
 }

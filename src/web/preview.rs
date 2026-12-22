@@ -17,6 +17,7 @@ use crate::{
     projects::{ProjectRepository, ReplacementRule},
     rules::TransformationResult,
     structural::apply_with_wiki,
+    wikis,
 };
 
 use super::AppState;
@@ -64,6 +65,11 @@ pub struct RenderPreviewForm {
 struct RenderedPreviewResponse {
     title: String,
     wiki_origin: String,
+    /// MediaWiki code, for `load.php`.
+    language: String,
+    /// BCP 47 tag, for the `lang` attribute.
+    locale: String,
+    dir: &'static str,
     html: String,
     module_styles: Vec<String>,
 }
@@ -147,9 +153,20 @@ async fn render_preview_response(
         Ok(url) => url.origin().ascii_serialization(),
         Err(error) => return internal_error(error),
     };
+    let wiki = match wikis::by_url(database, &project.wiki_url).await {
+        Ok(wiki) => wiki,
+        Err(error) => return internal_error(error),
+    };
+    let dir = wikis::content_dir(wiki.as_ref());
+    let language = wiki
+        .and_then(|wiki| wiki.content_language)
+        .unwrap_or_else(|| "en".to_owned());
     Json(RenderedPreviewResponse {
         title: parsed.title,
         wiki_origin: origin,
+        locale: localization::locale_tag(&language),
+        language,
+        dir,
         html: parsed.html,
         module_styles: parsed.module_styles,
     })
@@ -255,6 +272,7 @@ async fn page_preview_response(
         namespace_options: &namespace_options,
         queue_limit: form.queue_limit,
         wiki_id: &form.wiki_id,
+        content_dir: "auto",
         awb_access: None,
         rules: &rules,
         skip: &skip,
@@ -287,6 +305,7 @@ async fn render_page_preview_error(
         namespace_options: &namespace_options,
         queue_limit: form.queue_limit,
         wiki_id: &form.wiki_id,
+        content_dir: "auto",
         awb_access: None,
         rules,
         skip: &form.skip_options(),

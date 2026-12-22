@@ -34,6 +34,9 @@ struct SiteInfoQuery {
 struct General {
     wikiid: String,
     sitename: String,
+    lang: String,
+    #[serde(default)]
+    rtl: bool,
 }
 #[derive(Debug, Deserialize)]
 struct ApiNamespace {
@@ -205,6 +208,15 @@ pub async fn by_url(
 
 pub fn namespaces(wiki: &wiki::Model) -> Result<Vec<Namespace>, serde_json::Error> {
     serde_json::from_value(wiki.namespaces_json.clone())
+}
+
+/// The `dir` value for a wiki's content; `auto` while its direction is not known.
+pub fn content_dir(wiki: Option<&wiki::Model>) -> &'static str {
+    match wiki.and_then(|wiki| wiki.rtl) {
+        Some(true) => "rtl",
+        Some(false) => "ltr",
+        None => "auto",
+    }
 }
 
 fn normalized_domain(input: &str) -> Result<String, String> {
@@ -468,10 +480,13 @@ const EMPTY_TEMPLATES_REFRESH_AFTER: chrono::TimeDelta = chrono::TimeDelta::days
 fn refresh_due(
     updated_at: chrono::DateTime<Utc>,
     has_templates: bool,
+    has_direction: bool,
     now: chrono::DateTime<Utc>,
 ) -> bool {
     let age = now - updated_at;
-    age >= WIKI_REFRESH_AFTER || (!has_templates && age >= EMPTY_TEMPLATES_REFRESH_AFTER)
+    !has_direction
+        || age >= WIKI_REFRESH_AFTER
+        || (!has_templates && age >= EMPTY_TEMPLATES_REFRESH_AFTER)
 }
 
 async fn refresh(
@@ -495,6 +510,8 @@ async fn refresh(
         active.in_use_templates_json =
             Set(serde_json::to_value(templates).map_err(|e| e.to_string())?);
     }
+    active.content_language = Set(Some(site_info.query.general.lang));
+    active.rtl = Set(Some(site_info.query.general.rtl));
     active.updated_at = Set(Utc::now());
     active.update(database).await.map_err(|e| e.to_string())?;
     Ok(())
@@ -510,7 +527,12 @@ async fn refresh_due_wikis(database: &DatabaseConnection, user_agent: &str) {
     };
     for wiki in wikis {
         let has_templates = !stored_in_use_templates(&wiki).is_empty();
-        if !refresh_due(wiki.updated_at, has_templates, Utc::now()) {
+        if !refresh_due(
+            wiki.updated_at,
+            has_templates,
+            wiki.rtl.is_some(),
+            Utc::now(),
+        ) {
             continue;
         }
         let id = wiki.id.clone();
@@ -583,6 +605,8 @@ pub async fn register(
         in_use_templates_json: Set(
             serde_json::to_value(in_use_templates).map_err(|e| e.to_string())?
         ),
+        content_language: Set(Some(response.query.general.lang)),
+        rtl: Set(Some(response.query.general.rtl)),
         created_at: Set(now),
         updated_at: Set(now),
     };
@@ -727,11 +751,25 @@ mod tests {
     fn wikis_refresh_weekly_and_sooner_without_templates() {
         let now = Utc::now();
         let age = |days| now - chrono::TimeDelta::days(days);
-        assert!(!refresh_due(now, true, now));
-        assert!(!refresh_due(age(6), true, now));
-        assert!(refresh_due(age(7), true, now));
-        assert!(!refresh_due(now, false, now));
-        assert!(refresh_due(age(1), false, now));
+        assert!(!refresh_due(now, true, true, now));
+        assert!(!refresh_due(age(6), true, true, now));
+        assert!(refresh_due(age(7), true, true, now));
+        assert!(!refresh_due(now, false, true, now));
+        assert!(refresh_due(age(1), false, true, now));
+        assert!(refresh_due(now, true, false, now));
+    }
+
+    #[test]
+    fn site_info_reports_language_and_direction() {
+        let response: SiteInfoResponse = serde_json::from_value(serde_json::json!({
+            "query": {
+                "general": {"wikiid": "skrwiki", "sitename": "وکیپیڈیا", "lang": "skr-arab", "rtl": true},
+                "namespaces": {}
+            }
+        }))
+        .unwrap();
+        assert_eq!(response.query.general.lang, "skr-arab");
+        assert!(response.query.general.rtl);
     }
 
     #[test]

@@ -32,7 +32,7 @@ export function WorkspacePage() {
       </section>
       <form className="panel compact-form" onSubmit={create}>
         <h2>{t('findsmith-workspace-new')}</h2>
-        <label>{t('findsmith-workspace-name')}<input value={name} maxLength={255} required onChange={event => setName(event.target.value)} autoFocus /></label>
+        <label>{t('findsmith-workspace-name')}<input dir="auto" value={name} maxLength={255} required onChange={event => setName(event.target.value)} autoFocus /></label>
         <label>{t('findsmith-workspace-wiki')}<select value={wikiId} onChange={event => setWikiId(event.target.value)} required>{data?.wikis.map(wiki => <option value={wiki.id} key={wiki.id}>{wiki.id} ({wiki.name})</option>)}</select></label>
         {!data?.wikis.length && <p className="empty">{t('findsmith-workspace-no-wikis')} <a href="/add-wiki">{t('findsmith-workspace-add-wiki')}</a></p>}
         <button className="primary" type="submit" disabled={!wikiId}>{t('findsmith-workspace-create')}</button>

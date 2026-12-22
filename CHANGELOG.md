@@ -9,6 +9,12 @@ All notable changes to FindSmith are documented in this file. The format is base
 - The footer now links to the changelog.
 - The home page now offers two ways to report a bug, below the translation link: Phabricator and emailing the developer.
 
+### Fixed
+
+- Diffs, wikitext, page titles, and edit summaries now use the wiki's text direction instead of the interface's, and regular expressions are always left to right.
+- The rendered preview now uses the wiki's language and text direction.
+- Borders, indents, and checkbox spacing now mirror correctly in right-to-left languages.
+
 ## [0.1.1] - 2026-12-20
 
 ### Changed
