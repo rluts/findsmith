@@ -4,10 +4,16 @@ All notable changes to FindSmith are documented in this file. The format is base
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-22
+
 ### Added
 
 - The footer now links to the changelog.
 - The home page now offers two ways to report a bug, below the translation link: Phabricator and emailing the developer.
+
+### Changed
+
+- Localisation updates from translatewiki.net
 
 ### Fixed
 
@@ -191,6 +197,7 @@ First tagged version.
 - Interface translation using the MediaWiki message format for translatewiki.net.
 - The FindSmith logo and updated styles.
 
+[0.1.2]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.2
 [0.1.1]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.1
 [0.1.0]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0
 [0.1.0-beta.6]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.6
