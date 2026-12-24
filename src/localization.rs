@@ -158,8 +158,23 @@ static PLURAL: LazyLock<regex::Regex> = LazyLock::new(|| {
         .expect("valid plural pattern")
 });
 
-fn plural_rules(language: &str) -> Option<PluralRules> {
+/// Languages without CLDR plural rules, by primary subtag, and the language
+/// whose rules they borrow: the first MediaWiki fallback that has some.
+const PLURAL_FALLBACKS: &[(&str, &str)] = &[("skr", "ur")];
+
+/// The BCP 47 tag whose plural rules apply to `language`.
+fn plural_locale(language: &str) -> String {
     let tag = locale_tag(language);
+    let primary = tag.split('-').next().unwrap_or(&tag);
+    PLURAL_FALLBACKS
+        .iter()
+        .find(|(code, _)| *code == primary)
+        .map(|(_, fallback)| (*fallback).to_owned())
+        .unwrap_or(tag)
+}
+
+fn plural_rules(language: &str) -> Option<PluralRules> {
+    let tag = plural_locale(language);
     let primary = tag.split('-').next().unwrap_or(DEFAULT_LANGUAGE);
     [tag.as_str(), primary, DEFAULT_LANGUAGE]
         .into_iter()
@@ -269,6 +284,7 @@ pub fn from_source(source: &str) -> String {
 pub struct TranslationResponse {
     pub language: &'static str,
     pub locale: String,
+    pub plural_locale: String,
     pub messages: serde_json::Value,
 }
 
@@ -294,6 +310,7 @@ pub fn catalog(language: &str) -> Option<TranslationResponse> {
     Some(TranslationResponse {
         language: selected,
         locale: locale_tag(selected),
+        plural_locale: plural_locale(selected),
         messages: serde_json::to_value(merged_messages(&layers)).expect("message map"),
     })
 }
@@ -553,6 +570,20 @@ mod tests {
         assert_eq!(render_template(template, "uk", &["5"]), "5 сторінок");
         assert_eq!(render_template(template, "uk", &["21"]), "21 сторінка");
         assert_eq!(render_template(template, "uk", &["1.5"]), "1.5 сторінок");
+    }
+
+    #[test]
+    fn languages_without_plural_rules_borrow_them() {
+        assert_eq!(locale_tag("skr-arab"), "skr-Arab");
+        assert_eq!(plural_locale("skr-arab"), "ur");
+        assert_eq!(plural_locale("skr"), "ur");
+        assert_eq!(plural_locale("pt-br"), "pt-BR");
+        let template = "$1 {{PLURAL:$1|one|many}}";
+        for language in ["skr", "skr-arab"] {
+            assert_eq!(render_template(template, language, &["1"]), "1 one");
+            assert_eq!(render_template(template, language, &["5"]), "5 many");
+            assert_eq!(render_template(template, language, &["21"]), "21 many");
+        }
     }
 
     #[test]

@@ -17,6 +17,59 @@ All notable changes to FindSmith are documented in this file. The format is base
 
 - Regex replacement rules and regex skip conditions now use .NET regular-expression syntax, as in AutoWikiBrowser, so AWB find-and-replace settings work unchanged. This adds lookbehind of any length, backreferences, character-class subtraction, and `$1a`-style replacements. Rules written for Rust syntax may need updating: `(?P<name>…)` becomes `(?<name>…)`, `\pL` becomes `\p{L}`, `[[:alpha:]]` and `&&`/`--` class operations are not supported, and `$` also matches before a final newline. A rule that runs too long on a page now stops with an error instead of hanging.
 
+## [0.1.3] - 2026-12-24
+
+### Changed
+
+- Localisation updates from translatewiki.net
+
+### Fixed
+
+- The arrow in saved rule tooltips now points from the original text to the replacement in right-to-left languages.
+
+## [0.1.2] - 2026-12-22
+
+### Added
+
+- The footer now links to the changelog.
+- The home page now offers two ways to report a bug, below the translation link: Phabricator and emailing the developer.
+
+### Changed
+
+- Localisation updates from translatewiki.net
+
+### Fixed
+
+- Diffs, wikitext, page titles, and edit summaries now use the wiki's text direction instead of the interface's, and regular expressions are always left to right.
+- The rendered preview now uses the wiki's language and text direction.
+- Borders, indents, and checkbox spacing now mirror correctly in right-to-left languages.
+
+## [0.1.1] - 2026-12-20
+
+### Changed
+
+- The home page now shows a notice about user responsibility and Wikipedia policies instead of the alpha and beta version notices.
+
+### Fixed
+
+- Trailing commas in Project:AutoWikiBrowser/CheckPageJSON no longer prevent adding a wiki or checking access (see mkwiki).
+
+## [0.1.0] - 2026-12-18
+
+First stable release. No changes since 0.1.0-beta.6.
+
+## [0.1.0-beta.6] - 2026-12-18
+
+### Changed
+
+- Localisation updates from translatewiki.net
+
+## [0.1.0-beta.5] - 2026-12-10
+
+### Changed
+
+- Localisation updates from translatewiki.net
+
 ## [0.1.0-beta.4] - 2026-12-03
 
 ### Fixed
@@ -167,6 +220,12 @@ First tagged version.
 - Interface translation using the MediaWiki message format for translatewiki.net.
 - The FindSmith logo and updated styles.
 
+[0.1.3]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.3
+[0.1.2]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.2
+[0.1.1]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.1
+[0.1.0]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0
+[0.1.0-beta.6]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.6
+[0.1.0-beta.5]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.5
 [0.1.0-beta.4]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.4
 [0.1.0-beta.3]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.3
 [0.1.0-beta.2]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0-beta.2

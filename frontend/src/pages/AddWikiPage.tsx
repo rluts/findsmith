@@ -31,7 +31,7 @@ export function AddWikiPage() {
         <p>{t('findsmith-add-wiki-description')}</p>
         {error && <ErrorBox message={error} />}
         {!data && !error ? <Busy /> : data ? <>
-          <label>{t('findsmith-add-wiki-domain')}<input value={domain} onChange={event => setDomain(event.target.value)} placeholder="en.wikipedia.org" required /></label>
+          <label>{t('findsmith-add-wiki-domain')}<input dir="ltr" value={domain} onChange={event => setDomain(event.target.value)} placeholder="en.wikipedia.org" required /></label>
           <button className="primary" type="submit" disabled={busy}>{busy ? t('findsmith-add-wiki-checking') : t('findsmith-add-wiki-button')}</button>
         </> : null}
       </form>
