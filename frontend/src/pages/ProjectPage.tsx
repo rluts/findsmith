@@ -547,6 +547,8 @@ export function ProjectPage({ projectId, jobId }: { projectId: string; jobId?: s
   const contentDir = project.content_dir
   const dirOf = (value: string) => value ? contentDir : undefined
   const ruleDir = (rule: Rule) => rule.regex && (rule.operation ?? 'replace') === 'replace' ? 'ltr' : contentDir
+  // Browsers do not mirror arrows. The isolates (FSI, PDI) keep both texts in the interface's order.
+  const ruleChange = (rule: Rule) => `\u2068${rule.find}\u2069 ${document.documentElement.dir === 'rtl' ? '←' : '→'} \u2068${rule.replace}\u2069`
   function renderPanel() {
     if (!previewTitle || previewText === undefined) return <div className="empty preview-empty">{t('findsmith-project-select-a-page-to-render')}</div>
     const isRendering = renderBusy === previewTitle
@@ -605,7 +607,7 @@ export function ProjectPage({ projectId, jobId }: { projectId: string; jobId?: s
         <fieldset className="saved-rules"><legend>{t('findsmith-project-my-saved-rules')}</legend>
           {libraryError && <ErrorBox message={libraryError} />}
           {savedRules.length ? savedRules.map(item => <div className="saved-rule-row" key={item.id}>
-            <span title={`${ruleOperationLabel(item.rule.operation)}: ${item.rule.find} → ${item.rule.replace}`}><strong><bdi>{item.name}</bdi></strong><small> · {ruleOperationLabel(item.rule.operation)}</small></span>
+            <span title={`${ruleOperationLabel(item.rule.operation)}: ${ruleChange(item.rule)}`}><strong><bdi>{item.name}</bdi></strong><small> · {ruleOperationLabel(item.rule.operation)}</small></span>
             <button disabled={!!busy || project.rules.length >= 100} onClick={() => update({rules: [...project.rules, {...item.rule}]})}>{t('findsmith-project-add-to-project')}</button>
             <button className="danger" disabled={!!busy} onClick={() => deleteSavedRule(item)}>{t('findsmith-project-delete')}</button>
           </div>) : <p className="empty">{t('findsmith-project-name-a-rule-and-save-it-here-to-use-it-in-other-projects')}</p>}

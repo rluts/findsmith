@@ -10,6 +10,10 @@ All notable changes to FindSmith are documented in this file. The format is base
 
 - Localisation updates from translatewiki.net
 
+### Fixed
+
+- The arrow in saved rule tooltips now points from the original text to the replacement in right-to-left languages.
+
 ## [0.1.2] - 2026-12-22
 
 ### Added
