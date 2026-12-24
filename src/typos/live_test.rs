@@ -7,6 +7,9 @@
 //! ```sh
 //! cargo test --release live_typos_match_awb -- --ignored --nocapture
 //! ```
+//!
+//! What each side made of every misspelling is saved to
+//! `target/awb-typos/results.tsv`.
 
 use std::{env, fs, path::Path, process::Command, time::Instant};
 
@@ -60,6 +63,43 @@ fn parse_misspellings(page: &str) -> Vec<(&str, Vec<&str>)> {
 
 fn sentence(word: &str) -> String {
     format!("It was {word} here, and The {word} thing.")
+}
+
+/// The word that `line`, a corrected [`sentence`], now has; the whole line if a
+/// rule changed the words around it.
+fn corrected_word(line: &str) -> &str {
+    line.strip_prefix("It was ")
+        .and_then(|rest| rest.split_once(" here, and The "))
+        .map_or(line, |(word, _)| word)
+}
+
+fn correctness(line: &str, wrong: &str, right: &[&str]) -> &'static str {
+    if right.iter().any(|right| line == sentence(right)) {
+        "correct"
+    } else if line == sentence(wrong) {
+        "unchanged"
+    } else {
+        "other"
+    }
+}
+
+/// One row per misspelling, with what AWB and FindSmith made of it.
+fn results_table(misspellings: &[(&str, Vec<&str>)], awb: &[&str], ours: &[&str]) -> String {
+    let mut table =
+        "misspelling\tlisted corrections\tAWB\tAWB result\tFindSmith\tFindSmith result\tsame\n"
+            .to_owned();
+    for (((wrong, right), awb), ours) in misspellings.iter().zip(awb).zip(ours) {
+        table.push_str(&format!(
+            "{wrong}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            right.join(", "),
+            corrected_word(awb),
+            correctness(awb, wrong, right),
+            corrected_word(ours),
+            correctness(ours, wrong, right),
+            if awb == ours { "yes" } else { "no" },
+        ));
+    }
+    table
 }
 
 fn dotnet(directory: &Path, awb_source: &Path, arguments: &[&str]) -> String {
@@ -149,6 +189,13 @@ async fn live_typos_match_awb() {
     let awb_lines: Vec<_> = awb.text.lines().collect();
     assert_eq!(our_lines.len(), misspellings.len());
     assert_eq!(awb_lines.len(), misspellings.len());
+    let results = directory.join("results.tsv");
+    fs::write(
+        &results,
+        results_table(&misspellings, &awb_lines, &our_lines),
+    )
+    .unwrap();
+    println!("Results per misspelling: {}", results.display());
     let count =
         |right: &dyn Fn(usize) -> bool| (0..misspellings.len()).filter(|&i| right(i)).count();
     println!(
