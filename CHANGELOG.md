@@ -4,6 +4,12 @@ All notable changes to FindSmith are documented in this file. The format is base
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-24
+
+### Changed
+
+- Localisation updates from translatewiki.net
+
 ## [0.1.2] - 2026-12-22
 
 ### Added
@@ -197,6 +203,7 @@ First tagged version.
 - Interface translation using the MediaWiki message format for translatewiki.net.
 - The FindSmith logo and updated styles.
 
+[0.1.3]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.3
 [0.1.2]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.2
 [0.1.1]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.1
 [0.1.0]: https://gitlab.wikimedia.org/toolforge-repos/findsmith/-/tags/0.1.0
