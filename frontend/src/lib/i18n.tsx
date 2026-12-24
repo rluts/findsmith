@@ -21,6 +21,9 @@ function applyDocumentLanguage(locale: string) {
   }
 }
 
+// Browsers do not mirror arrows, so pick the one that points forward in the interface's direction.
+export const forwardArrow = () => document.documentElement.dir === 'rtl' ? '←' : '→'
+
 // A message banana-i18n cannot parse falls back to plain placeholder
 // substitution rather than breaking the page.
 function formatMessage(banana: Banana, key: string, args: Array<string | number>) {

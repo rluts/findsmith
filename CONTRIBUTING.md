@@ -133,6 +133,16 @@ npm run build
 - Database changes need a new migration in `src/migration/`; never edit a migration that has already been released.
 - New fields in stored project or job state must have serde defaults so existing records still load.
 
+### Right-to-left languages
+
+The interface and the wiki can have different directions, for example a Hebrew interface on English Wikipedia. When you change the interface:
+
+- Use logical CSS properties, such as `margin-inline-start` and `text-align: start`, instead of `left` and `right`.
+- Show wikitext, diffs, and other wiki content in the wiki's direction (`content_dir`), not the interface's. Wrap short wiki text inside interface text, such as page titles, user names, and edit summaries, in `<bdi>`.
+- Set `dir="ltr"` on regular expressions, code, and domain names.
+- Do not hardcode `→` or `←`, because browsers do not mirror them. Use `forwardArrow()` from `frontend/src/lib/i18n.tsx`.
+- Try the change with a right-to-left interface on a left-to-right wiki, and the other way round.
+
 ### Interface messages
 
 - Add every user-facing string to `i18n/en.json` and document it in `i18n/qqq.json` with its context and an example for each parameter.

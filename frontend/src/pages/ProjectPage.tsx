@@ -8,7 +8,7 @@ import { BacklinksPanel } from '../components/BacklinksPanel'
 import { LogsPanel } from '../components/LogsPanel'
 import { ApiError, getJson, postForm } from '../lib/api'
 import { navigate, setNavigationGuard } from '../lib/router'
-import { useI18n } from '../lib/i18n'
+import { forwardArrow, useI18n } from '../lib/i18n'
 import type { ActionResult, ContentDir, Project, RenderedPreview as RenderedPreviewData, Review, Rule, RuleMask, SavedRule, Session, SkipOptions, Source, TypoOptions, TypoPage } from '../types/api'
 
 // 'watchlist' is hidden until the OAuth consumer has the "View your watchlist" grant.
@@ -556,8 +556,8 @@ export function ProjectPage({ projectId, jobId }: { projectId: string; jobId?: s
   const contentDir = project.content_dir
   const dirOf = (value: string) => value ? contentDir : undefined
   const ruleDir = (rule: Rule) => rule.regex && (rule.operation ?? 'replace') === 'replace' ? 'ltr' : contentDir
-  // Browsers do not mirror arrows. The isolates (FSI, PDI) keep both texts in the interface's order.
-  const ruleChange = (rule: Rule) => `\u2068${rule.find}\u2069 ${document.documentElement.dir === 'rtl' ? '←' : '→'} \u2068${rule.replace}\u2069`
+  // The isolates (FSI, PDI) keep both texts in the interface's order.
+  const ruleChange = (rule: Rule) => `\u2068${rule.find}\u2069 ${forwardArrow()} \u2068${rule.replace}\u2069`
   function renderPanel() {
     if (!previewTitle || previewText === undefined) return <div className="empty preview-empty">{t('findsmith-project-select-a-page-to-render')}</div>
     const isRendering = renderBusy === previewTitle

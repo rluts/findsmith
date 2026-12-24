@@ -243,7 +243,9 @@ mod tests {
             .collect();
         assert_eq!(
             context,
-            ["zero", "one", "three", "four", "six", "seven", "nine", "ten"]
+            [
+                "zero", "one", "three", "four", "six", "seven", "nine", "ten"
+            ]
         );
         assert_eq!(
             lines

@@ -1,6 +1,6 @@
 import { Busy, ErrorBox } from './Shell'
 import { useCurrentPageData, wikiLink } from '../lib/currentPageData'
-import { useI18n } from '../lib/i18n'
+import { forwardArrow, useI18n } from '../lib/i18n'
 import type { PageLogs } from '../types/api'
 
 /** Log entries about the review's current page, like AWB's Logs tab. */
@@ -22,7 +22,7 @@ export function LogsPanel({ projectId, jobId, title, revisionId }: { projectId: 
         <td><a href={wikiLink(indexUrl, { title: `Special:Redirect/logid/${entry.log_id}` })} target="_blank" rel="noreferrer"><time dateTime={entry.timestamp}>{dates.format(new Date(entry.timestamp))}</time></a></td>
         <td><a href={wikiLink(indexUrl, { title: 'Special:Log', type: entry.log_type, page })} target="_blank" rel="noreferrer">{entry.log_name}</a></td>
         <td>{entry.user === null ? hidden : <a href={wikiLink(indexUrl, { title: `Special:Contributions/${entry.user}` })} target="_blank" rel="noreferrer"><bdi>{entry.user}</bdi></a>}</td>
-        <td><code>{entry.action ?? ''}</code>{entry.target_title !== null && <> → <a href={wikiLink(indexUrl, { title: entry.target_title })} target="_blank" rel="noreferrer"><bdi>{entry.target_title}</bdi></a></>}</td>
+        <td><code>{entry.action ?? ''}</code>{entry.target_title !== null && <> {forwardArrow()} <a href={wikiLink(indexUrl, { title: entry.target_title })} target="_blank" rel="noreferrer"><bdi>{entry.target_title}</bdi></a></>}</td>
         <td>{entry.comment === null ? hidden : <bdi>{entry.comment}</bdi>}</td>
       </tr>)}</tbody>
     </table>}
