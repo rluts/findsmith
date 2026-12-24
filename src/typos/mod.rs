@@ -26,6 +26,8 @@ use hide::Hider;
 
 mod hide;
 pub mod lists;
+#[cfg(test)]
+mod live_test;
 
 pub const MAX_TYPO_RULES: usize = 20_000;
 
@@ -642,55 +644,6 @@ mod tests {
         assert_eq!(
             typos.fix("teh\n\n[[Category:X]]\n", "Page").unwrap().text,
             "the\n\n[[Category:X]]\n"
-        );
-    }
-
-    /// Compiles a full typo list and times it. Run with
-    /// `cargo test full_typo_list -- --ignored --nocapture` after saving
-    /// `Wikipedia:AutoWikiBrowser/Typos` (action=raw) to
-    /// `tests/fixtures/typos-enwiki.txt`, or set `FINDSMITH_TYPOS_FILE`.
-    #[test]
-    #[ignore = "needs a downloaded typo list"]
-    fn full_typo_list() {
-        let path = std::env::var("FINDSMITH_TYPOS_FILE")
-            .unwrap_or_else(|_| "tests/fixtures/typos-enwiki.txt".to_owned());
-        let text = std::fs::read_to_string(&path).expect("typo list file");
-        let entries = parse_typo_list(&text);
-        let started = std::time::Instant::now();
-        let typos = TypoList::compile(&entries, TypoSite::default());
-        println!(
-            "{} entries, {} rules compiled in {:?}, {} problems",
-            entries.len(),
-            typos.len(),
-            started.elapsed(),
-            typos.problems().len()
-        );
-        for problem in typos.problems() {
-            println!(
-                "  {}: {} -- {}",
-                problem.word.as_deref().unwrap_or("-"),
-                problem.find,
-                problem.message
-            );
-        }
-        let article = format!(
-            "{}\n\nIt is a apple. They acheived teh goal in the the end, recieving praise.\n",
-            include_str!("../../README.md").repeat(4)
-        );
-        let started = std::time::Instant::now();
-        let result = typos.fix(&article, "Sample").expect("typo fixing");
-        println!(
-            "fixed {} bytes in {:?}: {}",
-            article.len(),
-            started.elapsed(),
-            result.summary
-        );
-        for error in &result.errors {
-            println!("  runtime: {error}");
-        }
-        assert!(
-            typos.problems().len() * 100 < entries.len(),
-            "more than 1% of rules failed"
         );
     }
 }

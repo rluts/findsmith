@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs AutoWikiBrowser's own RegExTypoFix.cs for the live test in src/typos/live_test.rs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Also run on newer .NET versions when 10 is not installed. -->
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS0067;CS0649;CS0612;SYSLIB0051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- AwbTypoFix is an environment variable set by the test. -->
+    <Compile Include="$(AwbTypoFix)" Link="RegExTypoFix.cs" />
+  </ItemGroup>
+</Project>
