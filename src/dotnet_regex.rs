@@ -1800,6 +1800,14 @@ mod tests {
         assert!(is_match(r"(a)\10", "a\u{8}"));
     }
 
+    /// fancy-regex before 0.22 folded these nested repeats into one iteration.
+    #[test]
+    fn repeated_groups_keep_their_last_iteration() {
+        assert!(is_match(r"^(?:(\d+)+,)\1$", "12,2"));
+        assert_eq!(replace(r"(a+)+\1", "$1", "aaaa"), "a");
+        assert_eq!(replace(r"x(a+?)*", "-", "xaaa"), "-");
+    }
+
     #[test]
     fn options() {
         assert!(is_match("(?i)ABC", "abc"));
