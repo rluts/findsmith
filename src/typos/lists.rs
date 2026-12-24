@@ -62,8 +62,9 @@ pub async fn typo_list(
             ),
         })?;
     if snapshot.content.len() > MAX_LIST_BYTES {
-        return Err(crate::localization::required(
-            "findsmith-api-typos-list-too-large",
+        return Err(crate::localization::required_with_args(
+            "findsmith-api-typos-list-load-failed",
+            &["the page is too large"],
         ));
     }
     let site = typo_site(database, wiki_url).await;

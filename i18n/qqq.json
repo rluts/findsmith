@@ -412,7 +412,6 @@
 	"findsmith-project-verify-edit": "Button that looks for the interrupted edit in the page history and updates the review accordingly.",
 	"findsmith-api-typos-list-missing": "Error when typo fixing is enabled but the wiki has no AutoWikiBrowser typo list. $1 is the page title, such as “Project:AutoWikiBrowser/Typos”.",
 	"findsmith-api-typos-list-load-failed": "Error when the typo list page could not be read. $1 is the underlying error message.",
-	"findsmith-api-typos-list-too-large": "Error when the wiki's typo list page exceeds Findsmith's size limit.",
 	"findsmith-api-typos-apply-failed": "Error shown in the Typos tab when typo fixing could not finish on a page; the page is left as the rules made it. $1 is the technical reason.",
 	"findsmith-api-skip-no-typo": "Reason recorded when a page is skipped automatically because typo fixing is enabled with “skip if no typo fixed” and the typo list changed nothing.",
 	"findsmith-edit-summary-typos": "Part of the suggested edit summary listing typo fixes, following AutoWikiBrowser. $1 is a comma-separated list such as “acheive → achieve, teh → the (2)”.",

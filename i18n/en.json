@@ -411,7 +411,6 @@
   "findsmith-project-verify-edit": "Check whether the edit was saved",
   "findsmith-api-typos-list-missing": "This wiki has no typo list at $1.",
   "findsmith-api-typos-list-load-failed": "Could not load the typo list: $1",
-  "findsmith-api-typos-list-too-large": "The typo list is too large to load.",
   "findsmith-api-typos-apply-failed": "Typo fixing stopped on this page: $1",
   "findsmith-api-skip-no-typo": "No typos were fixed on this page.",
   "findsmith-edit-summary-typos": "typos fixed: $1",
