@@ -22,6 +22,8 @@ const MAX_REPORTED: usize = 40;
 
 #[derive(Debug, Deserialize)]
 struct AwbResult {
+    load_seconds: f64,
+    fix_seconds: f64,
     rules: usize,
     text: String,
     summary: String,
@@ -60,6 +62,24 @@ fn sentence(word: &str) -> String {
     format!("It was {word} here, and The {word} thing.")
 }
 
+fn dotnet(directory: &Path, awb_source: &Path, arguments: &[&str]) -> String {
+    let output = Command::new(env::var_os("DOTNET").unwrap_or_else(|| "dotnet".into()))
+        .args(arguments)
+        .current_dir(directory)
+        .env("AwbTypoFix", awb_source)
+        .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
+        .env("DOTNET_NOLOGO", "1")
+        .output()
+        .expect("the .NET SDK should be installed, or DOTNET set to its path");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        output.status.success(),
+        "dotnet failed:\n{stdout}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    stdout
+}
+
 fn run_awb(directory: &Path) -> AwbResult {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let source = env::var_os("AWB_TYPO_FIX").map_or_else(|| root.join(AWB_TYPO_FIX), Into::into);
@@ -72,24 +92,18 @@ fn run_awb(directory: &Path) -> AwbResult {
         )
         .unwrap();
     }
-    let output = Command::new(env::var_os("DOTNET").unwrap_or_else(|| "dotnet".into()))
-        .args(["run", "-c", "Release", "--", "typos.txt", "text.txt"])
-        .current_dir(directory)
-        .env("AwbTypoFix", source)
-        .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
-        .env("DOTNET_NOLOGO", "1")
-        .output()
-        .expect("the .NET SDK should be installed, or DOTNET set to its path");
-    let stdout = String::from_utf8(output.stdout).unwrap();
-    assert!(
-        output.status.success(),
-        "dotnet failed:\n{stdout}\n{}",
-        String::from_utf8_lossy(&output.stderr)
+    let started = Instant::now();
+    dotnet(directory, &source, &["build", "-c", "Release", "-o", "out"]);
+    println!("AWB build: {:.2?}", started.elapsed());
+    let stdout = dotnet(
+        directory,
+        &source,
+        &["out/awb_typos.dll", "typos.txt", "text.txt"],
     );
     serde_json::from_str(&stdout).unwrap_or_else(|error| panic!("{error}:\n{stdout}"))
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test]
 #[ignore = "needs network access, the .NET SDK, and the AWB source"]
 async fn live_typos_match_awb() {
     let client = reqwest::Client::builder()
@@ -113,17 +127,23 @@ async fn live_typos_match_awb() {
     fs::write(directory.join("typos.txt"), &typo_page).unwrap();
     fs::write(directory.join("text.txt"), &text).unwrap();
 
-    let awb = tokio::task::spawn_blocking(move || {
-        let started = Instant::now();
-        let result = run_awb(&directory);
-        println!("AWB on .NET: {:?} including the build", started.elapsed());
-        result
-    });
+    // One after the other, so that they do not compete for the CPU.
+    let awb = run_awb(&directory);
     let started = Instant::now();
     let typos = TypoList::compile(&parse_typo_list(&typo_page), TypoSite::default());
+    let load_time = started.elapsed();
+    let started = Instant::now();
     let ours = typos.fix(&text, "Sample").unwrap();
-    println!("FindSmith: {:?}", started.elapsed());
-    let awb = awb.await.unwrap();
+    let fix_time = started.elapsed();
+    println!(
+        "AWB on .NET: rules loaded in {:.2}s, text fixed in {:.2}s",
+        awb.load_seconds, awb.fix_seconds
+    );
+    println!(
+        "FindSmith:   rules loaded in {:.2}s, text fixed in {:.2}s",
+        load_time.as_secs_f64(),
+        fix_time.as_secs_f64()
+    );
 
     let our_lines: Vec<_> = ours.text.lines().collect();
     let awb_lines: Vec<_> = awb.text.lines().collect();

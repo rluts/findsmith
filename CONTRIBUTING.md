@@ -124,6 +124,14 @@ python3 scripts/check_i18n.py
 npm run build
 ```
 
+If you change regex or typo fixing code, also run the live test that compares FindSmith with AutoWikiBrowser:
+
+```sh
+cargo test --release live_typos_match_awb -- --ignored --nocapture
+```
+
+It needs network access, the .NET SDK, and a copy of the AWB source, which is not in this repository; see `src/typos/live_test.rs`.
+
 ### Coding guidelines
 
 - Match the style of the surrounding code; `cargo fmt` is authoritative for Rust.
