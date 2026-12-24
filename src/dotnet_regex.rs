@@ -36,12 +36,18 @@
 //! - `\G`, balancing groups `(?<a-b>...)` and `RegexOptions.RightToLeft` are
 //!   rejected.
 
-use std::{collections::HashMap, fmt};
+use std::{collections::HashMap, fmt, sync::OnceLock};
 
 use fancy_regex::{Captures, Regex, RegexBuilder};
 
-/// Upper bound on backtracking steps per search, replacing the .NET match timeout.
+/// Upper bound on backtracking steps per search in a text of up to
+/// [`BASE_TEXT_BYTES`], replacing the .NET match timeout. One search can scan the
+/// whole text, so the limit doubles each time the text length does.
 pub const DEFAULT_BACKTRACK_LIMIT: usize = 1_000_000;
+
+const BASE_TEXT_BYTES: usize = 64 * 1024;
+/// The limit stops growing at 64 times the base, for texts of 4 MiB.
+const LONG_TEXT_TIERS: usize = 6;
 
 const WORD_CLASS: &str = r"\p{L}\p{Mn}\p{Nd}\p{Pc}";
 
@@ -92,6 +98,10 @@ impl From<fancy_regex::Error> for MatchError {
 #[derive(Debug)]
 pub struct DotNetRegex {
     regex: Regex,
+    /// Copies of `regex` with a higher backtracking limit for longer texts,
+    /// because fancy-regex fixes the limit at compile time. Compiled on first use.
+    long_text: [OnceLock<Option<Box<Regex>>>; LONG_TEXT_TIERS],
+    backtrack_limit: usize,
     /// A linear-time `regex` that matches wherever this regex can match (and
     /// sometimes elsewhere), used to skip the backtracking engine cheaply.
     prefilter: Option<regex::Regex>,
@@ -131,16 +141,42 @@ impl DotNetRegex {
             .ok();
         Ok(Self {
             regex,
+            long_text: Default::default(),
+            backtrack_limit,
             prefilter,
             groups: translation.groups,
         })
+    }
+
+    /// The regex whose backtracking limit suits the length of `text`.
+    fn regex_for(&self, text: &str) -> &Regex {
+        let tier = text
+            .len()
+            .div_ceil(BASE_TEXT_BYTES)
+            .max(1)
+            .next_power_of_two()
+            .ilog2()
+            .min(LONG_TEXT_TIERS as u32);
+        if tier == 0 {
+            return &self.regex;
+        }
+        self.long_text[tier as usize - 1]
+            .get_or_init(|| {
+                RegexBuilder::new(self.regex.as_str())
+                    .backtrack_limit(self.backtrack_limit.saturating_mul(1 << tier))
+                    .build()
+                    .ok()
+                    .map(Box::new)
+            })
+            .as_deref()
+            .unwrap_or(&self.regex)
     }
 
     pub fn is_match(&self, text: &str) -> Result<bool, MatchError> {
         if !self.may_match(text) {
             return Ok(false);
         }
-        Ok(self.regex.is_match(text)?)
+        Ok(self.regex_for(text).is_match(text)?)
     }
 
     /// False only when the regex certainly does not match `text`.
@@ -158,7 +194,7 @@ impl DotNetRegex {
 
     /// Byte ranges of all non-overlapping matches, like .NET `Regex.Matches`.
     pub fn find_ranges(&self, text: &str) -> Result<Vec<std::ops::Range<usize>>, MatchError> {
-        self.regex
+        self.regex_for(text)
             .find_iter(text)
             .map(|found| found.map(|m| m.range()).map_err(MatchError::from))
             .collect()
@@ -166,7 +202,7 @@ impl DotNetRegex {
 
     /// The text of .NET group `number` in the first match, if any.
     pub fn first_group(&self, text: &str, number: u32) -> Result<Option<String>, MatchError> {
-        let Some(captures) = self.regex.captures(text)? else {
+        let Some(captures) = self.regex_for(text).captures(text)? else {
             return Ok(None);
         };
         Ok(self
@@ -196,7 +232,7 @@ impl DotNetRegex {
         if !self.may_match(text) {
             return Ok((text.to_owned(), matches));
         }
-        for captures in self.regex.captures_iter(text) {
+        for captures in self.regex_for(text).captures_iter(text) {
             let captures = captures?;
             let whole = captures.get(0).expect("group 0 always participates");
             if matches.len() == max_matches {
@@ -253,7 +289,7 @@ impl DotNetRegex {
         let mut last_end = 0;
         let mut count = 0;
         let mut first_change: Option<FirstChange> = None;
-        for captures in self.regex.captures_iter(text) {
+        for captures in self.regex_for(text).captures_iter(text) {
             let captures = captures.map_err(MatchError::from)?;
             let whole = captures.get(0).expect("group 0 always participates");
             if !keep(whole.start(), whole.end()) {
@@ -1882,6 +1918,32 @@ mod tests {
             DotNetRegex::with_options(r"^(a|aa)+(?<=a)\1b", DotNetOptions::default(), 10_000)
                 .unwrap();
         assert!(regex.is_match(&format!("{}cb", "a".repeat(40))).is_err());
+    }
+
+    #[test]
+    fn backtrack_limit_grows_with_the_text() {
+        // The "-ment" rule of the English Wikipedia typo list.
+        let pattern = r"((?:[aA](?:gree|r(?:ma|range))|[dD]ocu|[pP]ay)|[aA](?:mend|rgu)|[eE](?:nviron|xperi)|[iI]mprove|[sS](?:eg|tate))m(?:an|e(?:mt|tn)|n(?:et)?)(a[lr][a-z]*|ed|s?)\b(?<!Segman)";
+        let regex = DotNetRegex::new(pattern).unwrap();
+        let replacement = regex.replacement("$1ment$2");
+        for kilobytes in [1, 64, 65, 200, 1000] {
+            let prose =
+                "It was a normal statement here, and the thing. ".repeat(kilobytes * 1024 / 47);
+            let (text, matches) = regex
+                .replace_all(&format!("{prose}statememts"), &replacement, usize::MAX)
+                .unwrap_or_else(|error| panic!("{kilobytes} KB: {error}"));
+            assert_eq!(matches.len(), 1);
+            assert!(text.ends_with("statements"));
+        }
+    }
+
+    #[test]
+    fn runaway_regex_is_stopped_on_a_long_text() {
+        let regex =
+            DotNetRegex::with_options(r"^(a|aa)+(?<=a)\1b", DotNetOptions::default(), 10_000)
+                .unwrap();
+        let text = format!("{}cb{}", "a".repeat(60), " text".repeat(100_000));
+        assert!(regex.is_match(&text).is_err());
     }
 }
 
