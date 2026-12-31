@@ -2,7 +2,8 @@
 	"@metadata": {
 		"authors": [
 			"FindSmith contributors",
-			"RLuts"
+			"RLuts",
+			"Srf123"
 		]
 	},
 	"findsmith-app-title": "Browser title for FindSmith, a tool to find and replace text on Wikimedia projects.",
@@ -70,7 +71,7 @@
 	"findsmith-project-sort-by-title": "Queue tool that sorts the remaining page titles alphabetically.",
 	"findsmith-project-export-csv": "Queue tool button that downloads the current page queue as CSV.",
 	"findsmith-project-clear-queue": "Queue tool that removes all pages from the current queue.",
-	"findsmith-project-rules": "Tab heading for the project rule editor.",
+	"findsmith-project-rules": "Tab heading for the project rule editor.\n\n{{Identical|Rule}}",
 	"findsmith-project-options": "Tab in the project workspace that holds the options for skipping pages automatically.",
 	"findsmith-project-stop-pre-parse": "Button that stops the scan of queued pages before review.",
 	"findsmith-project-previous": "Review button that moves to the previous queued page.",
