@@ -23,7 +23,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, configuration, running locally
 
 ## Toolforge build service
 
-The root `package.json` lets Toolforge add Node.js alongside the Rust buildpack. Its `heroku-postbuild` script creates `frontend/dist` before the image is finalized. `Procfile` starts the release binary, and `service.template` selects the build service with no NFS mount.
+The root `package.json` lets Toolforge add Node.js alongside the Rust buildpack. Its `heroku-postbuild` script creates `frontend/dist` before the image is finalized. `Procfile` starts the release binary. FindSmith runs as a [webservice job](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Running_jobs#Creating_webservice_jobs), which uses the `web` command from `Procfile` and port 8000 by default.
 
 Start a new build from the Toolforge bastion:
 
@@ -32,16 +32,31 @@ become findsmith
 toolforge build start https://gitlab.wikimedia.org/toolforge-repos/findsmith
 ```
 
+To build a branch or tag other than the default branch, add `--ref <name>`.
+
 After the build succeeds, deploy the new image:
 
 ```sh
-toolforge webservice buildservice restart
+toolforge jobs restart webservice
 ```
 
 For the first deployment, use:
 
 ```sh
-toolforge webservice buildservice start --mount=none
+toolforge jobs run --webservice --image tool-findsmith/tool-findsmith:latest --health-check-http /healthz
+```
+
+If the tool still runs through the older `toolforge webservice` command, stop it first, because only one web service can be published per tool:
+
+```sh
+toolforge webservice stop
+```
+
+Check the job and read its logs:
+
+```sh
+toolforge jobs show webservice
+toolforge jobs logs webservice -f
 ```
 
 Runtime configuration remains in Toolforge envvars. Do not put OAuth or database secrets in Vite variables, source files, or frontend assets.
